@@ -35,8 +35,9 @@ Node {
         var controllerName = parts[0];
         targetPropertyName = parts[1];
         
-        var propDef = app.caps.getProperty(controllerName, targetPropertyName);
-        targetCommand = propDef ? propDef.command : targetPropertyName;
+        // getProperty returns an empty map (still truthy) for unknown properties
+        var propDef = caps ? caps.getProperty(controllerName, targetPropertyName) : null;
+        targetCommand = (propDef && propDef.command) ? propDef.command : targetPropertyName;
         
         targetController = app.getController(controllerName);
         updateValue();
@@ -44,10 +45,16 @@ Node {
     
     onMappingChanged: updateValue()
 
+    function applyRawValue(rawValue) {
+        // No data yet (or non-numeric): keep the current value
+        if (rawValue === undefined || rawValue === null) return;
+        var mapped = Number(valueMappingEngine.mapValue(rawValue, root.mapping));
+        if (!isNaN(mapped)) root.value = mapped;
+    }
+
     function updateValue() {
         if (targetController && targetCommand) {
-            var rawValue = targetController.getProperty(targetCommand);
-            root.value = app.valueMappingEngine.mapValue(rawValue, mapping);
+            applyRawValue(targetController.getProperty(targetCommand));
         }
     }
 
@@ -56,7 +63,7 @@ Node {
         ignoreUnknownSignals: true
         function onPropertyChanged(name, val) {
             if (name === root.targetCommand || name === root.targetPropertyName) {
-                root.value = app.valueMappingEngine.mapValue(val, root.mapping);
+                root.applyRawValue(val);
             }
         }
     }

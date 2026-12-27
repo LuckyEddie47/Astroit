@@ -25,7 +25,9 @@ find_package(Qt6 REQUIRED COMPONENTS
 
 # Qt Policies
 qt_policy(SET QTP0001 NEW)
-qt_policy(SET QTP0004 NEW)
+# OLD: NEW generates qmldir files that redirect resources/qml lookups to qrc
+# paths that don't exist for this layout, and break loading QML from disk
+qt_policy(SET QTP0004 OLD)
 
 # Find yaml-cpp
 find_package(yaml-cpp REQUIRED)
