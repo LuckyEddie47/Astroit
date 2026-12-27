@@ -43,7 +43,7 @@ The project is organized into a shared library and two executable components:
 
 #### Language & Runtime
 **Language**: C++, QML  
-**Version**: C++17, Qt 6.8.3  
+**Version**: C++17, Qt 6.10.3  
 **Build System**: CMake
 
 #### Dependencies

@@ -11,7 +11,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
 # Find Qt6 with specific path
-set(Qt6_DIR "/home/ed/Qt/6.8.3/gcc_64/lib/cmake/Qt6")
+set(Qt6_DIR "/home/ed/Qt/6.10.3/gcc_64/lib/cmake/Qt6")
 
 # Find required Qt6 components
 find_package(Qt6 REQUIRED COMPONENTS
@@ -25,6 +25,7 @@ find_package(Qt6 REQUIRED COMPONENTS
 
 # Qt Policies
 qt_policy(SET QTP0001 NEW)
+qt_policy(SET QTP0004 NEW)
 
 # Find yaml-cpp
 find_package(yaml-cpp REQUIRED)
