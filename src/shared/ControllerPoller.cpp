@@ -62,7 +62,7 @@ void ControllerPoller::setControllerType(const QString& type)
     } else if (type.toLower() == "telescope" || type.toLower() == "onstepx") {
         m_fastPollCommands << ":GR#" << ":GD#";  // RA/Dec
         m_fastPollCommands << ":GZ#" << ":GA#";  // Alt/Az
-        m_slowPollCommands << ":GS#";  // Side of pier
+        m_slowPollCommands << ":Gm#";  // Side of pier (query only)
     } else {
         // Default minimal set
         m_fastPollCommands << ":DZ#";

@@ -77,25 +77,14 @@ void ControllerProxy::onDataUpdated(const QString& controllerName, const QString
             emit decChanged();
         }
     } else if (command == ":RS#") {
-        QString status = "Unknown";
-        QString val = value.toUpper();
-        if (val.startsWith('0') || val.contains("OPEN")) status = "Open";
-        else if (val.startsWith('1') || val.contains("CLOSED")) status = "Closed";
-        else if (val.startsWith('2') || val.contains("OPENING")) status = "Opening";
-        else if (val.startsWith('3') || val.contains("CLOSING")) status = "Closing";
-        else if (val.startsWith('4') || val.contains("STOPPED")) status = "Stopped";
-        else if (val.startsWith('5') || val.contains("ERROR")) status = "Error";
-        
+        QString status = parseShutterStatus(value);
         if (status != m_shutterStatus) {
             m_shutterStatus = status;
             emit shutterStatusChanged();
         }
-    } else if (command == ":GS#") {
-        QString side = "Unknown";
-        QString val = value.toUpper();
-        if (val.contains('E') || val.startsWith('0')) side = "East";
-        else if (val.contains('W') || val.startsWith('1')) side = "West";
-        
+    } else if (command == ":Gm#") {
+        // :Gm# is side of pier; :GS# is sidereal time, not pier side
+        QString side = parsePierSide(value);
         if (side != m_sideOfPier) {
             m_sideOfPier = side;
             emit sideOfPierChanged();
@@ -124,28 +113,44 @@ double ControllerProxy::parseDegrees(const QString& value)
     double d = clean.toDouble(&ok);
     if (ok) return d;
     
-    // Try DD*MM'SS format
-    QRegularExpression re("([-+]?\\d+)[*°](\\d+)['](\\d+)[\"]?");
-    QRegularExpressionMatch match = re.match(clean);
+    // Sexagesimal: sDD*MM, sDD*MM'SS, sDD*MM:SS (OnStepX high precision), HH:MM:SS, HH:MM.T,
+    // with optional decimal seconds. The sign is taken from the text so "-00*30:00" stays negative.
+    static const QRegularExpression re(
+        "^([-+]?)(\\d+)[*°:](\\d+(?:\\.\\d+)?)(?:['’:](\\d+(?:\\.\\d+)?))?[\"”]?$");
+    QRegularExpressionMatch match = re.match(clean.trimmed());
     if (match.hasMatch()) {
-        double deg = match.captured(1).toDouble();
-        double min = match.captured(2).toDouble();
-        double sec = match.captured(3).toDouble();
-        double sign = deg < 0 ? -1.0 : 1.0;
-        return deg + sign * (min / 60.0 + sec / 3600.0);
-    }
-    
-    // Try HH:MM:SS format
-    QRegularExpression re2("(\\d+):(\\d+):(\\d+)");
-    QRegularExpressionMatch match2 = re2.match(clean);
-    if (match2.hasMatch()) {
-        double h = match2.captured(1).toDouble();
-        double m = match2.captured(2).toDouble();
-        double s = match2.captured(3).toDouble();
-        return h + m / 60.0 + s / 3600.0;
+        double sign = match.captured(1) == "-" ? -1.0 : 1.0;
+        double whole = match.captured(2).toDouble();
+        double min = match.captured(3).toDouble();
+        double sec = match.captured(4).isEmpty() ? 0.0 : match.captured(4).toDouble();
+        return sign * (whole + min / 60.0 + sec / 3600.0);
     }
 
     return 0.0;
+}
+
+QString ControllerProxy::parseShutterStatus(const QString& value)
+{
+    // OCS replies like "i,CLOSED#"; numeric codes are also accepted.
+    // Check the -ING states first: "OPENING" contains "OPEN".
+    QString val = value.toUpper();
+    if (val.startsWith('2') || val.contains("OPENING")) return "Opening";
+    if (val.startsWith('3') || val.contains("CLOSING")) return "Closing";
+    if (val.startsWith('0') || val.contains("OPEN")) return "Open";
+    if (val.startsWith('1') || val.contains("CLOSED")) return "Closed";
+    if (val.startsWith('4') || val.contains("STOPPED")) return "Stopped";
+    if (val.startsWith('5') || val.contains("ERROR")) return "Error";
+    return "Unknown";
+}
+
+QString ControllerProxy::parsePierSide(const QString& value)
+{
+    // :Gm# replies with a single letter: E, W or N (no pier side, e.g. at home)
+    QString val = value.trimmed().toUpper();
+    if (val.startsWith('E')) return "East";
+    if (val.startsWith('W')) return "West";
+    if (val.startsWith('N')) return "None";
+    return "Unknown";
 }
 
 } // namespace ObservatoryMonitor

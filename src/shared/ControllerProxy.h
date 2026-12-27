@@ -33,6 +33,14 @@ public:
     QString shutterStatus() const { return m_shutterStatus; }
     QString sideOfPier() const { return m_sideOfPier; }
 
+    // LX200 reply parsers (public and static so they can be unit tested)
+    // Accepts DD.DDD, sDD*MM, sDD*MM'SS, sDD*MM:SS, HH:MM:SS and HH:MM.T; 0.0 if unparseable
+    static double parseDegrees(const QString& value);
+    // :RS# reply, e.g. "i,CLOSED#" or "2#" -> "Open", "Closed", "Opening", ... or "Unknown"
+    static QString parseShutterStatus(const QString& value);
+    // :Gm# reply "E#", "W#" or "N#" -> "East", "West", "None" or "Unknown"
+    static QString parsePierSide(const QString& value);
+
 signals:
     void azimuthChanged();
     void altitudeChanged();
@@ -48,8 +56,6 @@ private slots:
     void onStatusChanged(const QString& name, ControllerStatus status);
 
 private:
-    double parseDegrees(const QString& value);
-
     QString m_name;
     ControllerManager* m_manager;
     

@@ -33,4 +33,13 @@ target_link_libraries(test_layout PRIVATE
 
 add_test(NAME LayoutTests COMMAND test_layout)
 
+# Test executable for LX200 reply parsers
+add_executable(test_parsers test_parsers.cpp)
+target_link_libraries(test_parsers PRIVATE
+    observatory-shared
+    Qt6::Test
+)
+
+add_test(NAME ParserTests COMMAND test_parsers)
+
 message(STATUS "Unit tests configured")

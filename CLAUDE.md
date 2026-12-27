@@ -14,7 +14,7 @@ The root `CMakeLists.txt` hardcodes `Qt6_DIR=/home/ed/Qt/6.10.3/gcc_64/lib/cmake
 cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 ctest --test-dir build --output-on-failure          # all tests
-ctest --test-dir build -R LayoutTests --output-on-failure   # one suite (ConfigTests, LoggerTests, LayoutTests)
+ctest --test-dir build -R LayoutTests --output-on-failure   # one suite (ConfigTests, LoggerTests, LayoutTests, ParserTests)
 ./build/tests/test_layout testFunctionName           # one Qt Test function
 ```
 

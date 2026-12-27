@@ -77,7 +77,7 @@ void CapabilityRegistry::setDefaults()
     telProps << PropertyDefinition{"Altitude", ":GA#", "Mount Altitude", "deg", "numeric"};
     telProps << PropertyDefinition{"RA", ":GR#", "Right Ascension", "hrs", "numeric"};
     telProps << PropertyDefinition{"Dec", ":GD#", "Declination", "deg", "numeric"};
-    telProps << PropertyDefinition{"PierSide", ":GS#", "Side of Pier", "", "binary"};
+    telProps << PropertyDefinition{"PierSide", ":Gm#", "Side of Pier", "", "binary"};
     m_capabilities["Telescope"] = telProps;
     
     emit capabilitiesChanged();
