@@ -47,6 +47,6 @@ Three CMake targets: `observatory-shared` (static lib, `src/shared/`, Qt Core/Mq
 ## Notes
 
 - `.zencoder/rules/roadmap.md` tracks project phases; remaining open item there is user-configurable panel backgrounds/layouts. Known tech debt: raw `new` in `MqttClient`.
-- `config/logs/` contains committed log files from earlier runs; not source.
+- `config/logs/` holds log files from earlier runs; it is git-ignored, not source.
 - Qt policy `QTP0004` is deliberately `OLD` (CMake prints a deprecation warning). `NEW` generates `qmldir` files with `prefer :/qt/qml/ObservatoryMonitor/` in `build/src/resources/qml/`, which breaks type lookup (e.g. `ShutterStatus unavailable`) because the QML lives outside `src/main/`, and defeats loading QML from disk. Moving to `NEW` needs the QML moved under the module directory. If you flip it back, delete those generated `qmldir` files from the build dir.
 - In QML, `caps`, `layout`, `valueMappingEngine` and `controllerModel` are top-level context properties, not members of `app`.
