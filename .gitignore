@@ -35,3 +35,9 @@ config/simulator.yaml
 
 # Qt generated
 *_autogen/
+
+# Editor / clangd index
+.cache/
+
+# Runtime logs
+config/logs/
