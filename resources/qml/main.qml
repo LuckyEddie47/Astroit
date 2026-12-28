@@ -129,10 +129,7 @@ ApplicationWindow {
                 text: "Reset to Defaults"
                 flat: true
                 palette.buttonText: "white"
-                onClicked: {
-                    layout.setDefaults()
-                    layout.validate(caps, "")
-                }
+                onClicked: resetLayoutDialog.open()
             }
         }
     }
@@ -253,6 +250,26 @@ ApplicationWindow {
             width: parent.width
             wrapMode: Text.Wrap
             text: layoutProblemDialog.message
+        }
+    }
+
+    Dialog {
+        id: resetLayoutDialog
+        title: qsTr("Reset the layout?")
+        anchors.centerIn: parent
+        width: 400
+        modal: true
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        Label {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: qsTr("Your 3D scene and Dashboard will be replaced by the default ones and saved. "
+                     + "Undo in the scene editor can bring the scene back until you close Astroit, but not the Dashboard.\n\n"
+                     + "To keep your layout, choose Cancel and correct the problem in the editor.")
+        }
+        onAccepted: {
+            selectedSceneNode = null
+            app.resetLayout()
         }
     }
 
@@ -1255,6 +1272,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 selectedNode: selectedSceneNode
+                onRemoved: selectedSceneNode = null
                 onRenamed: (id) => { selectedSceneNode = layout.sceneNodes.find(node => node.id === id) || null }
             }
         }

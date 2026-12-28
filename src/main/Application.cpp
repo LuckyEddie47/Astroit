@@ -105,8 +105,18 @@ void Application::saveConfig()
     }
 }
 
+void Application::resetLayout()
+{
+    m_layout.reset();
+    saveLayout();
+}
+
 void Application::saveLayout()
 {
+    // Update the banner: editing may have put right what was wrong, or the opposite
+    QString problem;
+    if (!m_layout.validate(&m_capabilities, problem)) Logger::instance().warning("Layout validation failed: " + problem);
+
     // Never save over a layout that couldn't be read, even if it has been corrected since
     if (!m_layoutProblem.isEmpty() && QFile::exists(m_layoutPath)) {
         Logger::instance().warning("Layout not saved, to keep the unreadable file " + m_layoutPath);

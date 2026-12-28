@@ -4,6 +4,7 @@
 #include <QtTest>
 #include "ModelImporter.h"
 #include <QtEndian>
+#include <QSignalSpy>
 #include "LayoutConfig.h"
 #include "CapabilityRegistry.h"
 
@@ -14,6 +15,7 @@ class TestLayout : public QObject
     Q_OBJECT
 
 private slots:
+    void testReset();
     void testFailedSaveKeepsOldFile();
     void testImportModel();
     void testImportModelFailures_data();
@@ -364,6 +366,31 @@ void TestLayout::testFailedSaveKeepsOldFile()
     QFile file(path);
     QVERIFY(file.open(QIODevice::ReadOnly));
     QCOMPARE(file.readAll(), QByteArray("old"));
+}
+
+void TestLayout::testReset()
+{
+    LayoutConfig layout;
+    layout.clear();
+    layout.addSceneNode({{"id", "mine"}, {"model", "gone.qml"}});
+    layout.setBackgroundColor("#123456");
+    CapabilityRegistry caps;
+    QString error;
+    layout.setModelSearchPaths({QStringLiteral(SOURCE_QML_DIR)});
+    QVERIFY(!layout.validate(&caps, error));
+
+    QSignalSpy scene(&layout, &LayoutConfig::sceneNodesChanged), widgets(&layout, &LayoutConfig::widgetsChanged);
+    layout.reset();
+    QCOMPARE(scene.count(), 1);
+    QCOMPARE(widgets.count(), 1);
+    QCOMPARE(layout.sceneNodes().size(), LayoutConfig().sceneNodes().size());
+    QCOMPARE(layout.widgets().size(), LayoutConfig().widgets().size());
+    QCOMPARE(layout.backgroundColor(), LayoutConfig().backgroundColor());
+    QVERIFY(layout.validate(&caps, error));
+    QVERIFY(layout.isValid());
+
+    layout.undoLoadScene();
+    QCOMPARE(layout.sceneNodes().at(0).id, QString("mine"));
 }
 
 QTEST_MAIN(TestLayout)

@@ -61,6 +61,16 @@ void LayoutConfig::setDefaults()
     setDefaultScene();
 }
 
+void LayoutConfig::reset()
+{
+    m_replacedScenes.append(m_sceneNodes);
+    setDefaults();
+    emit backgroundSourceChanged();
+    emit backgroundColorChanged();
+    emit widgetsChanged();
+    emit sceneNodesChanged();
+}
+
 void LayoutConfig::setBackgroundSource(const QString& source)
 {
     if (m_backgroundSource != source) {

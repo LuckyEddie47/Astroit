@@ -79,6 +79,9 @@ public:
     Q_INVOKABLE QUrl modelUrl(const QString& model) const;
     
     void setDefaults();
+    // setDefaults for a layout already on show: updates it, and undoLoadScene can bring the
+    // scene back (not the widgets)
+    void reset();
     void setDefaultWidgets();
     void setDefaultScene();
 

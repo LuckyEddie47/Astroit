@@ -13,6 +13,7 @@ Rectangle {
     
     property var selectedNode: null
     signal renamed(string id)
+    signal removed()
 
     // Three number fields. Reports the whole vector when one is changed.
     component VectorField: RowLayout {
@@ -81,6 +82,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
+            contentWidth: availableWidth // no horizontal scroll bar, which covered the last button
             
             ColumnLayout {
                 width: propertiesScroll.availableWidth - 14 // room for the scroll bar
@@ -271,7 +273,7 @@ Rectangle {
                     onClicked: {
                         if (activeNode) {
                             layout.removeSceneNode(activeNode.id)
-                            selectedNode = null
+                            inspectorRoot.removed() // not selectedNode = null: that would break its binding
                         }
                     }
                 }
