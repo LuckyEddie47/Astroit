@@ -1,0 +1,77 @@
+# The roof is a triangular block turned on its side; it slides along its own Y axis
+name: "Roll-off roof"
+description: "A shed whose roof slides back along two rails"
+scene:
+  - model: Walls.qml
+    id: shed
+    parent: ""
+    offset: [0, -0.05, 0]
+    size: [1.4, 0.7, 1.4]
+    color: "#8d6e63"
+    encloses: true
+  - model: Box.qml
+    id: door
+    parent: "shed"
+    offset: [0.35, -0.06, 0.7]
+    size: [0.32, 0.56, 0.02]
+    color: "#6d4c41"
+    encloses: true
+  - model: Box.qml
+    id: left rail
+    parent: "shed"
+    offset: [-0.68, 0.33, -1.45]
+    size: [0.06, 0.04, 1.5]
+    color: "#78909c"
+  - model: Box.qml
+    id: left post
+    parent: "left rail"
+    offset: [0, -0.35, -0.7]
+    size: [0.06, 0.66, 0.06]
+    color: "#78909c"
+  - model: Box.qml
+    id: right rail
+    parent: "shed"
+    offset: [0.68, 0.33, -1.45]
+    size: [0.06, 0.04, 1.5]
+    color: "#78909c"
+  - model: Box.qml
+    id: right post
+    parent: "right rail"
+    offset: [0, -0.35, -0.7]
+    size: [0.06, 0.66, 0.06]
+    color: "#78909c"
+  - model: Prism.qml
+    id: roof
+    parent: ""
+    offset: [0, 0.5, 0]
+    rotation: [90, 0, 0]
+    size: [1.5, 1.5, 0.4]
+    color: "#546e7a"
+    encloses: true
+    motion:
+      type: linear
+      axis: [0, 1, 0]
+      property: Observatory.ShutterPosition
+      mapping: {type: linear, in_min: 0, in_max: 100, out_min: 0, out_max: -1.5}
+  - model: Pier.qml
+    id: pier
+    parent: ""
+    offset: [0, 0, 0]
+  - model: MountAzimuth.qml
+    id: mount
+    parent: ""
+    offset: [0, 0, 0]
+    motion:
+      type: rotation
+      axis: [0, 1, 0]
+      property: Telescope.Azimuth
+      mapping: {type: linear, in_min: 0, in_max: 360, out_min: 0, out_max: -360}
+  - model: Tube.qml
+    id: tube
+    parent: "mount"
+    offset: [0, 0, 0]
+    motion:
+      type: rotation
+      axis: [1, 0, 0]
+      property: Telescope.Altitude
+      mapping: {type: linear, in_min: 0, in_max: 90, out_min: 0, out_max: -90}

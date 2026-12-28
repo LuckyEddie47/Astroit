@@ -198,6 +198,25 @@ ApplicationWindow {
     }
 
     Dialog {
+        id: replaceSceneDialog
+        property var scene: ({ name: "", file: "" })
+        title: qsTr("Replace the scene?")
+        anchors.centerIn: parent
+        width: 380
+        modal: true
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        Label {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: qsTr("All the parts in the scene will be replaced by \"%1\". You can undo this until you close Astroit.").arg(replaceSceneDialog.scene.name)
+        }
+        onAccepted: {
+            selectedSceneNode = null
+            layout.loadScene(scene.file)
+        }
+    }
+
+    Dialog {
         id: settingsDialog
         title: qsTr("Settings")
         x: (parent.width - width) / 2
@@ -1063,6 +1082,46 @@ ApplicationWindow {
                 }
             }
             
+            RowLayout {
+                Layout.fillWidth: true
+                Button {
+                    text: qsTr("Ready-made observatories...")
+                    Layout.fillWidth: true
+                    onClicked: readyMadeMenu.open()
+
+                    Menu {
+                        id: readyMadeMenu
+                        y: parent.height
+                        width: parent.width
+                        Repeater {
+                            model: layout.readyMadeScenes()
+                            MenuItem {
+                                required property var modelData
+                                text: modelData.name
+                                ToolTip.text: modelData.description
+                                ToolTip.visible: hovered && modelData.description !== ""
+                                ToolTip.delay: 500
+                                onTriggered: {
+                                    replaceSceneDialog.scene = modelData
+                                    replaceSceneDialog.open()
+                                }
+                            }
+                        }
+                    }
+                }
+                Button {
+                    text: qsTr("Undo")
+                    visible: layout.canUndoScene
+                    ToolTip.text: qsTr("Go back to the scene that was replaced")
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 500
+                    onClicked: {
+                        selectedSceneNode = null
+                        layout.undoLoadScene()
+                    }
+                }
+            }
+
             Label { text: qsTr("Scene Nodes") }
             ListView {
                 Layout.fillWidth: true

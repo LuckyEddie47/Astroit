@@ -1,0 +1,172 @@
+# One unit is 2 m: the square top is 2.2 m each side and the roof 2.3 m above the ground
+# (y -0.4). Other proportions are estimated from a photo.
+# North is +z and east is -x. The angle of the main roof turns the whole building: 53 makes
+# the front wall (door and windows) face 307 degrees (360 - 307 = 53). The top is square with
+# the building at azimuth 307, where it parks.
+name: "Triangular building, square top"
+description: "A rotating square top with two flaps that open to 45 degrees"
+scene:
+  - model: CornerPrism.qml
+    id: main roof
+    parent: ""
+    offset: [0, 0.725, 0]
+    rotation: [0, 53, 0]
+    size: [2.5, 0.05, 2.96]
+    pivot: [-0.1832, 0, 0.2061]
+    color: "#f4f6f8"
+    encloses: true
+  - model: CornerPrism.qml
+    id: walls
+    parent: "main roof"
+    offset: [0, -0.575, 0]
+    size: [2.1, 1.1, 2.5]
+    pivot: [-0.1619, 0, 0.192]
+    color: "#a8622a"
+    encloses: true
+  - model: Box.qml
+    id: window 1
+    parent: "walls"
+    offset: [-0.34, 0.2, 0.77]
+    size: [0.28, 0.5, 0.01]
+    color: "#8e99a5"
+    encloses: true
+  - model: Box.qml
+    id: window 2
+    parent: "walls"
+    offset: [-0.03, 0.2, 0.77]
+    size: [0.28, 0.5, 0.01]
+    color: "#8e99a5"
+    encloses: true
+  - model: Box.qml
+    id: window 3
+    parent: "walls"
+    offset: [0.215, 0.2, 0.77]
+    size: [0.165, 0.5, 0.01]
+    color: "#8e99a5"
+    encloses: true
+  - model: Box.qml
+    id: door
+    parent: "walls"
+    offset: [0.48, -0.075, 0.77]
+    size: [0.33, 0.95, 0.02]
+    color: "#c98d4b"
+    encloses: true
+  - model: Walls.qml
+    id: rotating top
+    parent: ""
+    offset: [0, 0.7875, 0]
+    size: [1.1, 0.055, 1.1]
+    color: "#f4f6f8"
+    encloses: true
+    motion:
+      type: rotation
+      axis: [0, 1, 0]
+      property: Observatory.Azimuth
+      mapping: {type: linear, in_min: 0, in_max: 360, out_min: 0, out_max: -360}
+  - model: Box.qml
+    id: left flap
+    parent: "rotating top"
+    offset: [-0.55, 0.0275, 0]
+    size: [0.02, 0.11, 1.1]
+    pivot: [-0.5, -0.5, 0]
+    color: "#d5dce3"
+    encloses: true
+    motion:
+      type: rotation
+      axis: [0, 0, 1]
+      property: Observatory.ShutterPosition
+      mapping: {type: linear, in_min: 0, in_max: 100, out_min: 0, out_max: 45}
+  - model: Box.qml
+    id: left flap top
+    parent: "left flap"
+    offset: [0.275, 0.1, 0]
+    size: [0.55, 0.02, 1.1]
+    color: "#d5dce3"
+    encloses: true
+  - model: Box.qml
+    id: left flap front
+    parent: "left flap"
+    offset: [0.275, 0.055, 0.54]
+    size: [0.55, 0.11, 0.02]
+    color: "#d5dce3"
+    encloses: true
+  - model: Box.qml
+    id: left flap back
+    parent: "left flap"
+    offset: [0.275, 0.055, -0.54]
+    size: [0.55, 0.11, 0.02]
+    color: "#d5dce3"
+    encloses: true
+  - model: Box.qml
+    id: right flap
+    parent: "rotating top"
+    offset: [0.55, 0.0275, 0]
+    size: [0.02, 0.11, 1.1]
+    pivot: [0.5, -0.5, 0]
+    color: "#d5dce3"
+    encloses: true
+    motion:
+      type: rotation
+      axis: [0, 0, 1]
+      property: Observatory.ShutterPosition
+      mapping: {type: linear, in_min: 0, in_max: 100, out_min: 0, out_max: -45}
+  - model: Box.qml
+    id: right flap top
+    parent: "right flap"
+    offset: [-0.275, 0.1, 0]
+    size: [0.55, 0.02, 1.1]
+    color: "#d5dce3"
+    encloses: true
+  - model: Box.qml
+    id: right flap front
+    parent: "right flap"
+    offset: [-0.275, 0.055, 0.54]
+    size: [0.55, 0.11, 0.02]
+    color: "#d5dce3"
+    encloses: true
+  - model: Box.qml
+    id: right flap back
+    parent: "right flap"
+    offset: [-0.275, 0.055, -0.54]
+    size: [0.55, 0.11, 0.02]
+    color: "#d5dce3"
+    encloses: true
+  - model: Box.qml
+    id: seam cover
+    parent: "left flap"
+    offset: [0.55, 0.116, 0]
+    size: [0.05, 0.012, 1.12]
+    color: "#f4f6f8"
+    encloses: true
+  - model: Box.qml
+    id: seam cover front
+    parent: "left flap"
+    offset: [0.55, 0.061, 0.556]
+    size: [0.05, 0.122, 0.012]
+    color: "#f4f6f8"
+    encloses: true
+  - model: Pier.qml
+    id: pier
+    parent: ""
+    offset: [0, 0.67, 0]
+    size: [1, 4.28, 1]
+    pivot: [0, -0.15, 0]
+  - model: MountAzimuth.qml
+    id: mount
+    parent: ""
+    offset: [0, 0.82, 0]
+    motion:
+      type: rotation
+      axis: [0, 1, 0]
+      property: Telescope.Azimuth
+      mapping: {type: linear, in_min: 0, in_max: 360, out_min: 0, out_max: -360}
+  - model: Tube.qml
+    id: tube
+    parent: "mount"
+    offset: [0, 0, 0]
+    size: [0.8, 0.8, 0.8]
+    motion:
+      type: rotation
+      axis: [1, 0, 0]
+      property: Telescope.Altitude
+      mapping: {type: linear, in_min: 0, in_max: 90, out_min: 0, out_max: -90}

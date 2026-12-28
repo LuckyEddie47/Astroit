@@ -395,6 +395,99 @@ void LayoutConfig::updateSceneNode(const QString& id, const QVariantMap& config)
     }
 }
 
+static QList<SceneNodeConfig> parseScene(const YAML::Node& scene)
+{
+    QList<SceneNodeConfig> nodes;
+    for (const auto& sNode : scene) {
+        SceneNodeConfig s;
+        if (sNode["model"]) s.model = QString::fromStdString(sNode["model"].as<std::string>());
+        if (sNode["id"]) s.id = QString::fromStdString(sNode["id"].as<std::string>());
+        if (sNode["parent"]) s.parentId = QString::fromStdString(sNode["parent"].as<std::string>());
+        if (sNode["offset"]) {
+            s.offset = QVector3D(sNode["offset"][0].as<float>(), 
+                                sNode["offset"][1].as<float>(), 
+                                sNode["offset"][2].as<float>());
+        }
+        
+        s.rotation = parseVector(sNode["rotation"], s.rotation);
+        s.size = usableSize(parseVector(sNode["size"], s.size));
+        s.pivot = parseVector(sNode["pivot"], s.pivot);
+        if (sNode["color"]) s.color = usableColor(QString::fromStdString(sNode["color"].as<std::string>()));
+        if (sNode["encloses"]) s.encloses = sNode["encloses"].as<bool>();
+        
+        if (sNode["motion"]) {
+            YAML::Node mNode = sNode["motion"];
+            if (mNode["type"]) s.motion.type = QString::fromStdString(mNode["type"].as<std::string>());
+            if (mNode["axis"]) {
+                s.motion.axis = QVector3D(mNode["axis"][0].as<float>(), 
+                                         mNode["axis"][1].as<float>(), 
+                                         mNode["axis"][2].as<float>());
+            }
+            if (mNode["property"]) s.motion.propertyLink = QString::fromStdString(mNode["property"].as<std::string>());
+            s.motion.mapping = parseMapping(mNode["mapping"]);
+        }
+        nodes.append(s);
+    }
+    return nodes;
+}
+
+const QString LayoutConfig::kSceneResourceDir = QStringLiteral(":/scenes");
+
+static YAML::Node readSceneFile(const QString& path)
+{
+    // through QFile, as yaml-cpp can't read Qt resources
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) throw std::runtime_error(file.errorString().toStdString());
+    return YAML::Load(file.readAll().toStdString());
+}
+
+QVariantList LayoutConfig::readyMadeScenes(const QString& dir) const
+{
+    QVariantList scenes{QVariantMap{{"name", tr("Dome")},
+                                    {"description", tr("A round dome with a shutter")},
+                                    {"file", QString()}}};
+    const QFileInfoList files = QDir(dir).entryInfoList({"*.yaml"}, QDir::Files, QDir::Name);
+    for (const QFileInfo& info : files) {
+        try {
+            const YAML::Node scene = readSceneFile(info.filePath());
+            scenes << QVariantMap{{"name", QString::fromStdString(scene["name"].as<std::string>())},
+                                  {"description", QString::fromStdString(scene["description"].as<std::string>(""))},
+                                  {"file", info.filePath()}};
+        } catch (const std::exception& e) {
+            qWarning() << "Skipping scene" << info.filePath() << e.what();
+        }
+    }
+    return scenes;
+}
+
+bool LayoutConfig::loadScene(const QString& file)
+{
+    QList<SceneNodeConfig> nodes;
+    if (!file.isEmpty()) {
+        try {
+            nodes = parseScene(readSceneFile(file)["scene"]);
+        } catch (const std::exception& e) {
+            qWarning() << "Failed to load scene" << file << e.what();
+        }
+        if (nodes.isEmpty()) return false;
+    }
+    m_replacedScenes.append(m_sceneNodes);
+    if (file.isEmpty()) {
+        setDefaultScene();
+    } else {
+        m_sceneNodes = nodes;
+    }
+    emit sceneNodesChanged();
+    return true;
+}
+
+void LayoutConfig::undoLoadScene()
+{
+    if (!canUndoScene()) return;
+    m_sceneNodes = m_replacedScenes.takeLast();
+    emit sceneNodesChanged();
+}
+
 void LayoutConfig::clear()
 {
     m_widgets.clear();
@@ -436,36 +529,7 @@ bool LayoutConfig::loadFromFile(const QString& filePath, QString& errorMessage)
         
         m_sceneNodes.clear();
         if (config["scene"] && config["scene"].IsSequence() && config["scene"].size() > 0) {
-            for (const auto& sNode : config["scene"]) {
-                SceneNodeConfig s;
-                if (sNode["model"]) s.model = QString::fromStdString(sNode["model"].as<std::string>());
-                if (sNode["id"]) s.id = QString::fromStdString(sNode["id"].as<std::string>());
-                if (sNode["parent"]) s.parentId = QString::fromStdString(sNode["parent"].as<std::string>());
-                if (sNode["offset"]) {
-                    s.offset = QVector3D(sNode["offset"][0].as<float>(), 
-                                        sNode["offset"][1].as<float>(), 
-                                        sNode["offset"][2].as<float>());
-                }
-                
-                s.rotation = parseVector(sNode["rotation"], s.rotation);
-                s.size = usableSize(parseVector(sNode["size"], s.size));
-                s.pivot = parseVector(sNode["pivot"], s.pivot);
-                if (sNode["color"]) s.color = usableColor(QString::fromStdString(sNode["color"].as<std::string>()));
-                if (sNode["encloses"]) s.encloses = sNode["encloses"].as<bool>();
-                
-                if (sNode["motion"]) {
-                    YAML::Node mNode = sNode["motion"];
-                    if (mNode["type"]) s.motion.type = QString::fromStdString(mNode["type"].as<std::string>());
-                    if (mNode["axis"]) {
-                        s.motion.axis = QVector3D(mNode["axis"][0].as<float>(), 
-                                                 mNode["axis"][1].as<float>(), 
-                                                 mNode["axis"][2].as<float>());
-                    }
-                    if (mNode["property"]) s.motion.propertyLink = QString::fromStdString(mNode["property"].as<std::string>());
-                    s.motion.mapping = parseMapping(mNode["mapping"]);
-                }
-                m_sceneNodes.append(s);
-            }
+            m_sceneNodes = parseScene(config["scene"]);
         } else {
             // Re-inject defaults if scene is missing or empty
             setDefaultScene();

@@ -56,6 +56,14 @@ target_link_libraries(astroit PRIVATE
     Qt6::Quick3D
 )
 
+# ready-made observatories, listed by LayoutConfig::readyMadeScenes
+file(GLOB SCENE_FILES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/resources/scenes/*.yaml)
+qt_add_resources(astroit "scenes"
+    PREFIX "/scenes"
+    BASE ../../resources/scenes
+    FILES ${SCENE_FILES}
+)
+
 # window icon, so it shows without an installed desktop file too
 qt_add_resources(astroit "app_icon"
     PREFIX "/icons"

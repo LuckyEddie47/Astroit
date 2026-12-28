@@ -51,6 +51,7 @@ class LayoutConfig : public QObject
     Q_OBJECT
     Q_PROPERTY(QVariantList widgets READ widgetsVariant NOTIFY widgetsChanged)
     Q_PROPERTY(QVariantList sceneNodes READ sceneNodesVariant NOTIFY sceneNodesChanged)
+    Q_PROPERTY(bool canUndoScene READ canUndoScene NOTIFY sceneNodesChanged)
     Q_PROPERTY(QString backgroundSource READ backgroundSource WRITE setBackgroundSource NOTIFY backgroundSourceChanged)
     Q_PROPERTY(QString backgroundColor READ backgroundColor WRITE setBackgroundColor NOTIFY backgroundColorChanged)
     Q_PROPERTY(bool isValid READ isValid NOTIFY validationChanged)
@@ -103,6 +104,17 @@ public:
     Q_INVOKABLE void updateSceneNode(const QString& id, const QVariantMap& config);
     Q_INVOKABLE void clear();
 
+    // Ready-made scenes: the default dome, then the *.yaml files in dir. Each entry has name,
+    // description and file, which is what loadScene takes; it is empty for the default.
+    static const QString kSceneResourceDir;
+    Q_INVOKABLE QVariantList readyMadeScenes(const QString& dir = kSceneResourceDir) const;
+    // Replaces the scene, but not the widgets. On failure returns false and changes nothing.
+    Q_INVOKABLE bool loadScene(const QString& file);
+    // Goes back to the scene that loadScene replaced; again for the one before that, so trying
+    // several ready-made scenes does not lose the user's own
+    bool canUndoScene() const { return !m_replacedScenes.isEmpty(); }
+    Q_INVOKABLE void undoLoadScene();
+
 signals:
     void widgetsChanged();
     void sceneNodesChanged();
@@ -113,6 +125,7 @@ signals:
 private:
     QList<WidgetConfig> m_widgets;
     QList<SceneNodeConfig> m_sceneNodes;
+    QList<QList<SceneNodeConfig>> m_replacedScenes;
     QString m_backgroundSource;
     QString m_backgroundColor;
     bool m_isValid = true;

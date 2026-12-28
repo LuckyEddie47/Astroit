@@ -11,6 +11,12 @@ Node {
     property var childrenMap: ({})
     property var sharedMaterials: ({})
 
+    // A flap or roof that follows the shutter turns red if the shutter has a fault, along with
+    // the parts mounted on it
+    property bool parentAlert: false
+    readonly property bool alert: parentAlert
+        || (motionNode.followsShutter && motionNode.targetController.shutterStatus === "Error")
+
     // Tinted so it stands out: the part selected in the editor, or otherwise the parts of the
     // controller whose panel or part was clicked. Models get it through their own
     // "highlighted" property, if they have one.
@@ -81,11 +87,8 @@ Node {
                             return (item.encloses === true || (!!nodeData && nodeData.encloses === true))
                                 && (app.editorMode || (focusedController !== "" && !root.highlighted))
                         })
-                    // a flap or roof that follows the shutter turns red if the shutter has a fault
                     if (item.hasOwnProperty("alert"))
-                        item.alert = Qt.binding(function() {
-                            return motionNode.followsShutter && motionNode.targetController.shutterStatus === "Error"
-                        })
+                        item.alert = Qt.binding(function() { return root.alert })
                     // for models with a moving part of their own, e.g. the dome's shutter
                     if (item.hasOwnProperty("controller"))
                         item.controller = Qt.binding(function() { return motionNode.targetController })
@@ -136,6 +139,7 @@ Node {
                         item.parent = motionNode
                         item.nodeData = Qt.binding(function() { return modelData })
                         item.childrenMap = Qt.binding(function() { return root.childrenMap })
+                        item.parentAlert = Qt.binding(function() { return root.alert })
                         item.sharedMaterials = Qt.binding(function() { return root.sharedMaterials })
                     }
                 }

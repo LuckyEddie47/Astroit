@@ -12,6 +12,8 @@ class TestLayout : public QObject
     Q_OBJECT
 
 private slots:
+    void testReadyMadeScenes();
+    void testLoadSceneKeepsWidgetsAndUndoes();
     void testPartAppearanceSaveAndLoad();
     void testUnusablePartValues();
     void testRenameAndRemoveKeepMountedParts();
@@ -225,6 +227,49 @@ void TestLayout::testOlderCapabilitiesGainNewProperties()
     QVERIFY(caps.getPropertyNames("Observatory").contains("ShutterPosition"));
     QCOMPARE(caps.getProperty("Observatory", "Azimuth").value("description").toString(), QString("Mine"));
     QCOMPARE(caps.getPropertyNames("Custom"), QStringList{"Thing"});
+}
+
+void TestLayout::testReadyMadeScenes()
+{
+    CapabilityRegistry caps;
+    LayoutConfig layout;
+    layout.setModelSearchPaths({QStringLiteral(SOURCE_QML_DIR)});
+    const QString dir = QStringLiteral(SOURCE_QML_DIR "/../scenes");
+    const QVariantList scenes = layout.readyMadeScenes(dir);
+    // every file is listed, none skipped as unreadable, plus the default
+    QCOMPARE(scenes.size(), QDir(dir).entryList({"*.yaml"}).size() + 1);
+    QVERIFY(scenes.size() >= 3);
+    for (const QVariant& scene : scenes) {
+        const QVariantMap map = scene.toMap();
+        QVERIFY(!map["name"].toString().isEmpty());
+        QVERIFY2(layout.loadScene(map["file"].toString()), qPrintable(map["name"].toString()));
+        QString error;
+        QVERIFY2(layout.validate(&caps, error), qPrintable(map["name"].toString() + ": " + error));
+    }
+}
+
+void TestLayout::testLoadSceneKeepsWidgetsAndUndoes()
+{
+    LayoutConfig layout;
+    layout.clear();
+    layout.addWidget({{"id", "mine"}, {"type", "Numeric"}});
+    layout.addSceneNode({{"id", "my part"}, {"model", "Box.qml"}});
+
+    QVERIFY(!layout.loadScene("/no/such/file.yaml"));
+    QCOMPARE(layout.sceneNodes().size(), 1);
+    QVERIFY(!layout.canUndoScene());
+
+    QVERIFY(layout.loadScene(QString()));
+    QCOMPARE(layout.sceneNodes().size(), LayoutConfig().sceneNodes().size());
+    QCOMPARE(layout.widgets().size(), 1);
+    // trying another one doesn't lose the original
+    QVERIFY(layout.loadScene(QStringLiteral(SOURCE_QML_DIR "/../scenes/roll-off-roof.yaml")));
+    layout.undoLoadScene();
+    QVERIFY(layout.canUndoScene());
+    layout.undoLoadScene();
+    QVERIFY(!layout.canUndoScene());
+    QCOMPARE(layout.sceneNodes().size(), 1);
+    QCOMPARE(layout.sceneNodes().at(0).id, QString("my part"));
 }
 
 QTEST_MAIN(TestLayout)
