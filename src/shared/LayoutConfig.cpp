@@ -226,6 +226,7 @@ void LayoutConfig::setDefaultScene()
     SceneNodeConfig pier;
     pier.id = "pier";
     pier.model = "Pier.qml";
+    pier.controller = "Telescope"; // it doesn't move, but belongs with the mount
     m_sceneNodes.append(pier);
 
     SceneNodeConfig mount;
@@ -289,6 +290,7 @@ static void applyNodeConfig(SceneNodeConfig& s, const QVariantMap& config)
         if (color.isEmpty() || QColor::isValidColorName(color)) s.color = color;
     }
     if (config.contains("encloses")) s.encloses = config["encloses"].toBool();
+    if (config.contains("controller")) s.controller = config["controller"].toString();
 
     if (config.contains("motion")) {
         QVariantMap m = config["motion"].toMap();
@@ -384,6 +386,7 @@ QVariantList LayoutConfig::sceneNodesVariant() const
         map["pivot"] = s.pivot;
         map["color"] = s.color;
         map["encloses"] = s.encloses;
+        map["controller"] = s.controller;
         
         QVariantMap motion;
         motion["type"] = s.motion.type;
@@ -576,6 +579,7 @@ static QList<SceneNodeConfig> parseScene(const YAML::Node& scene)
         s.pivot = parseVector(sNode["pivot"], s.pivot);
         if (sNode["color"]) s.color = usableColor(QString::fromStdString(sNode["color"].as<std::string>()));
         if (sNode["encloses"]) s.encloses = sNode["encloses"].as<bool>();
+        if (sNode["controller"]) s.controller = QString::fromStdString(sNode["controller"].as<std::string>());
         
         if (sNode["motion"]) {
             YAML::Node mNode = sNode["motion"];
@@ -789,6 +793,7 @@ bool LayoutConfig::saveToFile(const QString& filePath, QString& errorMessage)
             if (!s.pivot.isNull()) emitVector("pivot", s.pivot);
             if (!s.color.isEmpty()) out << YAML::Key << "color" << YAML::Value << YAML::DoubleQuoted << s.color.toStdString();
             if (s.encloses) out << YAML::Key << "encloses" << YAML::Value << true;
+            if (!s.controller.isEmpty()) out << YAML::Key << "controller" << YAML::Value << s.controller.toStdString();
             
             if (s.motion.type != "none" && !s.motion.type.isEmpty()) {
                 out << YAML::Key << "motion" << YAML::Value << YAML::BeginMap;

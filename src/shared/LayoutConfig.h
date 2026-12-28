@@ -43,6 +43,9 @@ struct SceneNodeConfig {
     // units before size is applied: for the basic shapes, -0.5 to 0.5 is edge to edge
     QVector3D pivot;
     QString color;                // "#RRGGBB" or a name; empty for the model's own
+    // Highlighted along with this controller, for a part with no live data of its own; empty:
+    // the controller that moves it, or what it is mounted on
+    QString controller;
     bool encloses = false;        // see-through when the parts inside it need to be seen
     
     struct Motion {

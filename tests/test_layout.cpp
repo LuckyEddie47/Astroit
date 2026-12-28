@@ -20,6 +20,7 @@ private slots:
     void testReadingRange();
     void testWidgetSizeAndScale();
     void testSidebar();
+    void testPartController();
     void testLayoutWithoutSidebar();
     void testBackgrounds();
     void testReset();
@@ -479,6 +480,25 @@ static QStringList ids(const QList<WidgetConfig>& widgets)
     QStringList list;
     for (const auto& w : widgets) list << w.id;
     return list;
+}
+
+void TestLayout::testPartController()
+{
+    QTemporaryDir dir;
+    const QString path = dir.filePath("layout.yaml");
+    QString error;
+    LayoutConfig layout;
+    layout.clear();
+    layout.addSceneNode({{"id", "pier"}, {"model", "Pier.qml"}, {"controller", "Telescope"}});
+    layout.addSceneNode({{"id", "wall"}, {"model", "Box.qml"}});
+    QVERIFY(layout.saveToFile(path, error));
+    LayoutConfig loaded;
+    QVERIFY2(loaded.loadFromFile(path, error), qPrintable(error));
+    QCOMPARE(loaded.sceneNodes().at(0).controller, QString("Telescope"));
+    QCOMPARE(loaded.sceneNodesVariant().at(0).toMap()["controller"].toString(), QString("Telescope"));
+    QVERIFY(loaded.sceneNodes().at(1).controller.isEmpty());
+    loaded.updateSceneNode("pier", {{"controller", ""}});
+    QVERIFY(loaded.sceneNodes().at(0).controller.isEmpty());
 }
 
 void TestLayout::testSidebar()

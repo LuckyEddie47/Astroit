@@ -147,6 +147,7 @@ scene:
     encloses: true
   - model: Pier.qml
     id: pier
+    controller: Telescope
     parent: ""
     offset: [0, 0.67, 0]
     size: [1, 4.28, 1]

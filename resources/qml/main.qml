@@ -164,12 +164,14 @@ ApplicationWindow {
         if (!app.editorMode) focusedController = (focusedController === name) ? "" : name
     }
 
-    // The controller that moves a scene node, or that moves what it's mounted on; "" if neither
+    // The controller a scene node is highlighted with: the one chosen for it, or that moves it,
+    // or the same for what it's mounted on; "" if none
     function controllerOfNode(nodeId) {
         let nodes = layout ? layout.sceneNodes : []
         for (let depth = 0; nodeId && depth <= nodes.length; depth++) {
             let node = nodes.find(n => n.id === nodeId)
             if (!node) return ""
+            if (node.controller) return node.controller
             if (node.motion && node.motion.type && node.motion.type !== "none" && node.motion.property)
                 return node.motion.property.split('.')[0]
             nodeId = node.parent

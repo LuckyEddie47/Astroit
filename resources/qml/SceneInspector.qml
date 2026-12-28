@@ -186,6 +186,24 @@ Rectangle {
                     onToggled: updateNode("encloses", checked)
                 }
 
+                Label { text: qsTr("Highlighted with:") }
+                ComboBox {
+                    Layout.fillWidth: true
+                    readonly property var names: {
+                        let found = (caps ? caps.allPropertyLinks : []).map(link => link.split('.')[0])
+                        if (activeNode && activeNode.controller) found.push(activeNode.controller)
+                        return found.filter((name, i) => found.indexOf(name) === i)
+                    }
+                    model: [qsTr("What moves it")].concat(names)
+                    readonly property int current: activeNode && activeNode.controller ? names.indexOf(activeNode.controller) + 1 : 0
+                    currentIndex: current
+                    onCurrentChanged: currentIndex = current
+                    onActivated: (index) => updateNode("controller", index > 0 ? names[index - 1] : "")
+                    ToolTip.text: qsTr("The controller this part belongs with. Clicking the part or the controller's panel highlights both.")
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 500
+                }
+
                 Label { text: qsTr("Motion Type:") }
                 ComboBox {
                     Layout.fillWidth: true

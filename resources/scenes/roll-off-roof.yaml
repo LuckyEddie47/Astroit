@@ -55,6 +55,7 @@ scene:
       mapping: {type: linear, in_min: 0, in_max: 100, out_min: 0, out_max: -1.5}
   - model: Pier.qml
     id: pier
+    controller: Telescope
     parent: ""
     offset: [0, 0, 0]
   - model: MountAzimuth.qml
