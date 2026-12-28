@@ -9,9 +9,10 @@ Node {
     id: node
     
     property string nodeId: ""
+    property bool highlighted: false // set by SceneNode
 
-    // See-through while editing, so the parts inside and their axis arrows can be seen
-    opacity: app.editorMode ? 0.35 : 1.0
+    property bool seeThrough: false // set by SceneNode, to show the parts inside
+    opacity: seeThrough ? 0.35 : 1.0
 
     // The controller that turns the dome (set by SceneNode); its shutter is shown too
     property var controller: null
@@ -23,7 +24,8 @@ Node {
     // Resources
     PrincipledMaterial {
         id: domeMaterial
-        baseColor: "white"
+        baseColor: node.highlighted ? "#ffb300" : ("white")
+        emissiveFactor: node.highlighted ? Qt.vector3d(0.35, 0.22, 0) : Qt.vector3d(0, 0, 0)
         metalness: 0.5
         roughness: 0.2
         cullMode: PrincipledMaterial.NoCulling
@@ -34,6 +36,7 @@ Node {
         id: dome
         objectName: node.nodeId
         pickable: true
+        readonly property bool clickThrough: node.seeThrough // clicks reach the parts inside first
         source: "meshes/dome_mesh.mesh"
         materials: [
             domeMaterial,
@@ -49,7 +52,8 @@ Node {
     // that slides up and over to the back of the dome
     PrincipledMaterial {
         id: shutterMaterial
-        baseColor: node.shutterStatus === "Error" ? "#F44336" : "#b8c4d0"
+        baseColor: node.highlighted ? "#ffb300" : (node.shutterStatus === "Error" ? "#F44336" : "#b8c4d0")
+        emissiveFactor: node.highlighted ? Qt.vector3d(0.35, 0.22, 0) : Qt.vector3d(0, 0, 0)
         metalness: 0.2
         roughness: 0.4
         cullMode: PrincipledMaterial.NoCulling
@@ -59,6 +63,7 @@ Node {
         id: shutter
         objectName: node.nodeId
         pickable: true
+        readonly property bool clickThrough: node.seeThrough // clicks reach the parts inside first
         visible: node.controller !== null
         // position not known: a faint panel half way, so it reads as neither open nor closed
         opacity: node.shutterKnown ? 1.0 : 0.3

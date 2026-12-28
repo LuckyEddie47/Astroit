@@ -8,11 +8,13 @@ Node {
     id: node
     
     property string nodeId: ""
+    property bool highlighted: false // set by SceneNode
 
     // Resources
     PrincipledMaterial {
         id: tubeMaterial
-        baseColor: "white"
+        baseColor: node.highlighted ? "#ffb300" : ("white")
+        emissiveFactor: node.highlighted ? Qt.vector3d(0.35, 0.22, 0) : Qt.vector3d(0, 0, 0)
         metalness: 0.0  // painted, so it stays white whichever way it points
         roughness: 0.5
         cullMode: PrincipledMaterial.NoCulling

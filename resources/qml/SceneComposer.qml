@@ -19,7 +19,7 @@ Node {
     property PrincipledMaterial xMaterial: PrincipledMaterial { baseColor: "red"; lighting: PrincipledMaterial.NoLighting }
     property PrincipledMaterial yMaterial: PrincipledMaterial { baseColor: "green"; lighting: PrincipledMaterial.NoLighting }
     property PrincipledMaterial zMaterial: PrincipledMaterial { baseColor: "blue"; lighting: PrincipledMaterial.NoLighting }
-    property PrincipledMaterial selectionMaterial: PrincipledMaterial { baseColor: "yellow"; lighting: PrincipledMaterial.NoLighting }
+    property PrincipledMaterial selectionMaterial: PrincipledMaterial { baseColor: "#ffb300"; roughness: 0.5 }
 
     // Pre-calculate children map for O(1) lookup during tree traversal
     property var childrenMap: {

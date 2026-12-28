@@ -10,6 +10,15 @@ Node {
     property var nodeData: ({})
     property var childrenMap: ({})
     property var sharedMaterials: ({})
+
+    // Tinted so it stands out: the part selected in the editor, or otherwise the parts of the
+    // controller whose panel or part was clicked. Models get it through their own
+    // "highlighted" property, if they have one.
+    readonly property bool highlighted: {
+        if (!nodeData || !nodeData.id) return false
+        if (app.editorMode) return !!selectedSceneNode && selectedSceneNode.id === nodeData.id
+        return focusedController !== "" && controllerOfNode(nodeData.id) === focusedController
+    }
     
     // Static offset from parent
     position: (nodeData && nodeData.offset) ? nodeData.offset : Qt.vector3d(0, 0, 0)
@@ -49,6 +58,14 @@ Node {
                 if (item) {
                     item.parent = motionNode
                     if (item.hasOwnProperty("nodeId")) item.nodeId = nodeData.id
+                    if (item.hasOwnProperty("highlighted"))
+                        item.highlighted = Qt.binding(function() { return root.highlighted })
+                    // for models that enclose others: show what's inside while editing, or
+                    // while other parts are highlighted
+                    if (item.hasOwnProperty("seeThrough"))
+                        item.seeThrough = Qt.binding(function() {
+                            return app.editorMode || (focusedController !== "" && !root.highlighted)
+                        })
                     // for models with a moving part of their own, e.g. the dome's shutter
                     if (item.hasOwnProperty("controller"))
                         item.controller = Qt.binding(function() { return motionNode.targetController })
@@ -70,7 +87,7 @@ Node {
                 if (m.endsWith(".mesh") || m.endsWith(".glb") || m.endsWith(".gltf") || m.endsWith(".obj")) return m;
                 return "";
             }
-            materials: [ sharedMaterials.default || null ]
+            materials: [ (root.highlighted ? sharedMaterials.selection : sharedMaterials.default) || null ]
         }
         
         // Origin visualization (Gizmo) - Only instantiated in Editor Mode

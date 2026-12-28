@@ -137,6 +137,33 @@ ApplicationWindow {
     
     property var selectedSceneNode: null
 
+    // Controller whose sidebar panel and scene parts are highlighted, by clicking either; "" for none
+    property string focusedController: ""
+    readonly property color focusColor: "#ffb300"
+
+    // Clicking the same one again turns it off
+    function toggleFocus(name) {
+        if (!app.editorMode) focusedController = (focusedController === name) ? "" : name
+    }
+
+    // The controller that moves a scene node, or that moves what it's mounted on; "" if neither
+    function controllerOfNode(nodeId) {
+        let nodes = layout ? layout.sceneNodes : []
+        for (let depth = 0; nodeId && depth <= nodes.length; depth++) {
+            let node = nodes.find(n => n.id === nodeId)
+            if (!node) return ""
+            if (node.motion && node.motion.type && node.motion.type !== "none" && node.motion.property)
+                return node.motion.property.split('.')[0]
+            nodeId = node.parent
+        }
+        return ""
+    }
+
+    Connections {
+        target: app
+        function onEditorModeChanged() { focusedController = "" }
+    }
+
     header: ToolBar {
         RowLayout {
             anchors.fill: parent
@@ -522,8 +549,12 @@ ApplicationWindow {
                         Layout.preferredHeight: observatoryColumn.implicitHeight + 20
                         color: app.darkTheme ? "#333333" : "white"
                         radius: 5
-                        border.color: "#cccccc"
+                        readonly property bool focused: observatoryController !== null && focusedController === observatoryController.name
+                        border.color: focused ? focusColor : "#cccccc"
+                        border.width: focused ? 3 : 1
                         visible: observatoryController !== null
+                        TapHandler { onTapped: toggleFocus(observatoryController.name) }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
 
                         ColumnLayout {
                             id: observatoryColumn
@@ -605,6 +636,11 @@ ApplicationWindow {
                         Layout.alignment: Qt.AlignHCenter
                         status: observatoryController ? observatoryController.shutterStatus : "Unknown"
                         position: observatoryController ? observatoryController.values.ShutterPosition : undefined
+                        readonly property bool focused: observatoryController !== null && focusedController === observatoryController.name
+                        border.color: focused ? focusColor : "#cccccc"
+                        border.width: focused ? 3 : 1
+                        TapHandler { onTapped: toggleFocus(observatoryController.name) }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                         visible: observatoryController !== null
                         opacity: observatoryController && observatoryController.stale ? staleOpacity : 1.0
                         color: app.darkTheme ? "#333333" : "white"
@@ -616,8 +652,12 @@ ApplicationWindow {
                         Layout.preferredHeight: telescopeColumn.implicitHeight + 20
                         color: app.darkTheme ? "#333333" : "white"
                         radius: 5
-                        border.color: "#cccccc"
+                        readonly property bool focused: telescopeController !== null && focusedController === telescopeController.name
+                        border.color: focused ? focusColor : "#cccccc"
+                        border.width: focused ? 3 : 1
                         visible: telescopeController !== null
+                        TapHandler { onTapped: toggleFocus(telescopeController.name) }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
 
                         ColumnLayout {
                             id: telescopeColumn
@@ -766,6 +806,19 @@ ApplicationWindow {
                 return names
             }
 
+            // Id of the scene node drawn at a point, or "". While an enclosure such as the dome is
+            // see-through, what's inside it comes before the enclosure itself.
+            function nodeAt(x, y) {
+                let enclosureId = ""
+                for (let hit of pickAll(x, y)) {  // nearest first
+                    let id = hit.objectHit ? hit.objectHit.objectName : ""
+                    if (!id) continue
+                    if (hit.objectHit.clickThrough !== true) return id
+                    if (!enclosureId) enclosureId = id
+                }
+                return enclosureId
+            }
+
             // One line per scene controller whose data is stale; its parts of the scene are faded
             // (bottom left: the top can be covered by the window's validation banner)
             Column {
@@ -859,31 +912,27 @@ ApplicationWindow {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 property real lastX: 0
                 property real lastY: 0
+                property real pressX: 0
+                property real pressY: 0
                 property bool moved: false
 
                 onPressed: (mouse) => {
                     lastX = mouse.x
                     lastY = mouse.y
+                    pressX = mouse.x
+                    pressY = mouse.y
                     moved = false
                 }
 
                 onClicked: (mouse) => {
-                    if (!moved && app.editorMode && mouse.button === Qt.LeftButton) {
-                        let result = view3D.pick(mouse.x, mouse.y)
-                        if (result.objectHit) {
-                            let nodeId = result.objectHit.objectName
-                            if (nodeId) {
-                                // Find node data in layout model
-                                for (let i = 0; i < layout.sceneNodes.length; i++) {
-                                    if (layout.sceneNodes[i].id === nodeId) {
-                                        selectedSceneNode = layout.sceneNodes[i]
-                                        break
-                                    }
-                                }
-                            }
-                        } else {
-                            selectedSceneNode = null
-                        }
+                    if (moved || mouse.button !== Qt.LeftButton) return
+                    let nodeId = view3D.nodeAt(mouse.x, mouse.y)
+                    if (app.editorMode) {
+                        selectedSceneNode = layout.sceneNodes.find(node => node.id === nodeId) || null
+                    } else {
+                        let name = controllerOfNode(nodeId)
+                        if (name) toggleFocus(name)
+                        else focusedController = ""
                     }
                 }
 
@@ -891,7 +940,8 @@ ApplicationWindow {
                     let dx = mouse.x - lastX
                     let dy = mouse.y - lastY
                     
-                    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true
+                    // from where it was pressed, so a slow drag isn't taken for a click
+                    if (Math.abs(mouse.x - pressX) > 5 || Math.abs(mouse.y - pressY) > 5) moved = true
                     
                     if (mouse.buttons & Qt.LeftButton) {
                         if (app.editorMode && selectedSceneNode) {

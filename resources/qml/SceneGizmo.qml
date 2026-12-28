@@ -10,15 +10,6 @@ Node {
     property string nodeId: ""
     property var sharedMaterials: ({})
     
-    // Selection highlight
-    Model {
-        visible: selectedSceneNode && selectedSceneNode.id === nodeId
-        source: "#Cube"
-        scale: Qt.vector3d(0.011, 0.011, 0.011)
-        opacity: 0.1
-        materials: [ sharedMaterials.selection || null ]
-    }
-
     // Axis arrows from the node's origin, in scene units (the dome's radius is 1).
     // Built-in shapes are 100 units across, hence the division.
     readonly property real shaftLength: 0.54 // just longer than half the tube, so its arrow shows
