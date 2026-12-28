@@ -103,12 +103,13 @@ void ControllerPoller::startPolling()
     updateTimers();
 }
 
-void ControllerPoller::setPaused(bool paused)
+void ControllerPoller::setPaused(bool paused, const QString& reason)
 {
     if (m_paused == paused) return;
     m_paused = paused;
-    Logger::instance().info(QString("Poller[%1]: %2").arg(m_controllerName,
-                            paused ? "paused (device offline)" : "resumed"));
+    QString what = paused ? "paused" : "resumed";
+    if (!reason.isEmpty()) what += " (" + reason + ")";
+    Logger::instance().info(QString("Poller[%1]: %2").arg(m_controllerName, what));
     updateTimers();
 }
 

@@ -10,7 +10,14 @@ MqttController::MqttController(const ControllerConfig& config, const BrokerConfi
     , m_poller(new ControllerPoller(config.name, config.type, m_mqttClient, this))
     , m_status(ControllerStatus::Disconnected)
     , m_deviceState(DeviceState::Unknown)
+    , m_statusWaitTimer(new QTimer(this))
 {
+    m_statusWaitTimer->setSingleShot(true);
+    m_statusWaitTimer->setInterval(kStatusWaitMs);
+    QObject::connect(m_statusWaitTimer, &QTimer::timeout, this, &MqttController::onStatusWaitTimeout);
+    // paused before the first connect: the poller hears "connected" before this class does
+    waitForDeviceStatus();
+
     m_mqttClient->setHostname(broker.host);
     m_mqttClient->setPort(broker.port);
     if (!broker.username.isEmpty()) {
@@ -55,6 +62,7 @@ void MqttController::disconnect()
     m_mqttClient->disconnectFromHost();
     updateStatus(ControllerStatus::Disconnected);
     updateDeviceState(DeviceState::Unknown);
+    waitForDeviceStatus();
 }
 
 void MqttController::sendCommand(const QString& command, ResponseCallback callback)
@@ -102,6 +110,8 @@ QHash<QString, CachedValue> MqttController::getAllCachedValues() const
 
 void MqttController::onMqttConnected()
 {
+    // the status subscription has just been made; its retained message follows shortly
+    m_statusWaitTimer->start();
     updateStatus(ControllerStatus::Connected);
 }
 
@@ -110,6 +120,19 @@ void MqttController::onMqttDisconnected()
     updateStatus(ControllerStatus::Disconnected);
     // without the broker there's no way to know whether the device is up
     updateDeviceState(DeviceState::Unknown);
+    waitForDeviceStatus();
+}
+
+void MqttController::waitForDeviceStatus()
+{
+    m_statusWaitTimer->stop();   // started again on connect
+    m_poller->setPaused(true, "waiting for device status");
+}
+
+void MqttController::onStatusWaitTimeout()
+{
+    // no retained status: a device that doesn't publish one (e.g. the simulator)
+    m_poller->setPaused(false, "no device status received");
 }
 
 void MqttController::onDeviceStatusReceived(const QString& payload)
@@ -118,7 +141,11 @@ void MqttController::onDeviceStatusReceived(const QString& payload)
     if (state == DeviceState::Unknown && !payload.isEmpty()) {
         Logger::instance().warning(QString("Controller '%1': unrecognised status message '%2'").arg(m_name, payload));
     }
+    m_statusWaitTimer->stop();
     updateDeviceState(state);
+    // nothing would answer: the plugin is clean-session, so the broker drops queries for it
+    m_poller->setPaused(state == DeviceState::Offline,
+                        state == DeviceState::Offline ? "device offline" : "device status " + deviceStateToString(state));
 }
 
 void MqttController::onMqttError(const QString& error)
@@ -144,8 +171,6 @@ void MqttController::updateDeviceState(DeviceState state)
     if (m_deviceState != state) {
         m_deviceState = state;
         Logger::instance().info(QString("Controller '%1': device %2").arg(m_name, deviceStateToString(state)));
-        // nothing would answer: the plugin is clean-session, so the broker drops queries for it
-        m_poller->setPaused(state == DeviceState::Offline);
         emit deviceStateChanged(m_deviceState);
     }
 }

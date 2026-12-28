@@ -44,13 +44,19 @@ private slots:
     void onMqttError(const QString& error);
     void onDataUpdated(const QString& command, const QString& value);
     void onDeviceStatusReceived(const QString& payload);
+    void onStatusWaitTimeout();
 
 private:
     void updateStatus(ControllerStatus status);
     void updateDeviceState(DeviceState state);
+    // after each (re)connect, hold polling until the device's retained status says whether
+    // anything will answer, or until kStatusWaitMs passes without one
+    void waitForDeviceStatus();
 
     MqttClient* m_mqttClient;
     ControllerPoller* m_poller;
+    QTimer* m_statusWaitTimer;
+    static constexpr int kStatusWaitMs = 1500;
     ControllerStatus m_status;
     DeviceState m_deviceState;
 };

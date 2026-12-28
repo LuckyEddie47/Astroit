@@ -31,8 +31,8 @@ public:
     void stopPolling();
     bool isPolling() const;
     // Paused: polling stays switched on but no queries are sent, e.g. while the device
-    // reports itself offline. Unpausing polls everything at once.
-    void setPaused(bool paused);
+    // reports itself offline. Unpausing polls everything at once. reason is for the log.
+    void setPaused(bool paused, const QString& reason = QString());
     bool isPaused() const { return m_paused; }
     
     // Data access
