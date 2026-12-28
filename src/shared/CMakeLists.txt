@@ -24,7 +24,9 @@ add_library(astroit-shared STATIC
     ValueMappingEngine.cpp
     ValueMappingEngine.h
     LayoutConfig.cpp
+    ModelImporter.cpp
     LayoutConfig.h
+    ModelImporter.h
 )
 
 target_include_directories(astroit-shared PUBLIC

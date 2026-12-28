@@ -104,6 +104,15 @@ Rectangle {
                     text: activeNode ? activeNode.model : ""
                     font.italic: true
                     color: "gray"
+                    elide: Text.ElideMiddle
+                    Layout.fillWidth: true
+                }
+                Label {
+                    text: (activeNode && modelErrors[activeNode.id]) || ""
+                    visible: text !== ""
+                    color: "#F44336"
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
                 }
 
                 Label { text: qsTr("Mounted on:") }
@@ -153,7 +162,7 @@ Rectangle {
                 }
 
                 Label {
-                    text: qsTr("Hinge point (X, Y, Z): for basic shapes, -0.5 and 0.5 are the edges")
+                    text: qsTr("Hinge point (X, Y, Z): -0.5 and 0.5 are the edges of basic shapes, and the ends of an imported model's longest side")
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
                 }
@@ -186,7 +195,7 @@ Rectangle {
                 CheckBox {
                     text: qsTr("See-through to show parts inside")
                     checked: activeNode ? activeNode.encloses : false
-                    visible: activeNode && ["Box.qml", "Walls.qml", "Prism.qml", "CornerPrism.qml", "Cylinder.qml", "Sphere.qml"].indexOf(activeNode.model) >= 0
+                    visible: activeNode && ["Dome.qml", "Pier.qml", "MountAzimuth.qml", "Tube.qml"].indexOf(activeNode.model) < 0
                     onToggled: updateNode("encloses", checked)
                 }
 

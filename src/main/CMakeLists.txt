@@ -24,6 +24,7 @@ qt_add_qml_module(astroit
         ../../resources/qml/Prism.qml
         ../../resources/qml/CornerPrism.qml
         ../../resources/qml/Walls.qml
+        ../../resources/qml/ImportedModel.qml
         ../../resources/qml/shapes.js
         ../../resources/qml/CircularGauge.qml
         ../../resources/qml/LevelGauge.qml

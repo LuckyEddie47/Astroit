@@ -16,15 +16,34 @@ namespace Astroit {
 // qt_add_qml_module stores resources/qml/*.qml here (see the generated .qrc)
 const QString LayoutConfig::kModelResourceDir = QStringLiteral(":/qt/qml/Astroit/resources/qml");
 
+// A model's path on disk or in the resources (":/..."); empty if it doesn't exist
+QString LayoutConfig::findModel(const QString& model) const
+{
+    QStringList candidates;
+    if (model.startsWith("qrc:")) {
+        candidates << model.mid(3);    // "qrc:/x" -> ":/x"
+    } else if (model.startsWith(":/") || QDir::isAbsolutePath(model)) {
+        candidates << model;
+    } else {
+        for (const QString& dir : m_modelSearchPaths) candidates << QDir(dir).filePath(model);
+    }
+    for (const QString& path : candidates) {
+        if (QFile::exists(path)) return path;
+    }
+    return {};
+}
+
 bool LayoutConfig::modelExists(const QString& model) const
 {
     if (model.isEmpty() || model.startsWith('#')) return true;           // built-in primitive
-    if (model.startsWith("qrc:")) return QFile::exists(model.mid(3));    // "qrc:/x" -> ":/x"
-    if (model.startsWith(":/") || QDir::isAbsolutePath(model)) return QFile::exists(model);
-    for (const QString& dir : m_modelSearchPaths) {
-        if (QFile::exists(QDir(dir).filePath(model))) return true;
-    }
-    return false;
+    return !findModel(model).isEmpty();
+}
+
+QUrl LayoutConfig::modelUrl(const QString& model) const
+{
+    const QString path = findModel(model);
+    if (path.startsWith(":/")) return QUrl("qrc" + path);
+    return path.isEmpty() ? QUrl() : QUrl::fromLocalFile(QFileInfo(path).absoluteFilePath());
 }
 
 LayoutConfig::LayoutConfig(QObject* parent)

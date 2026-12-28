@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 #include <QtTest>
+#include "ModelImporter.h"
+#include <QtEndian>
 #include "LayoutConfig.h"
 #include "CapabilityRegistry.h"
 
@@ -12,6 +14,9 @@ class TestLayout : public QObject
     Q_OBJECT
 
 private slots:
+    void testImportModel();
+    void testImportModelFailures_data();
+    void testImportModelFailures();
     void testReadyMadeScenes();
     void testLoadSceneKeepsWidgetsAndUndoes();
     void testPartAppearanceSaveAndLoad();
@@ -270,6 +275,76 @@ void TestLayout::testLoadSceneKeepsWidgetsAndUndoes()
     QVERIFY(!layout.canUndoScene());
     QCOMPARE(layout.sceneNodes().size(), 1);
     QCOMPARE(layout.sceneNodes().at(0).id, QString("my part"));
+}
+
+static void writeFile(const QString& path, const QByteArray& content)
+{
+    QVERIFY(QDir().mkpath(QFileInfo(path).path()));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write(content);
+}
+
+static QByteArray glb(const QByteArray& json)
+{
+    auto number = [](quint32 n) { n = qToLittleEndian(n); return QByteArray(reinterpret_cast<char*>(&n), 4); };
+    return "glTF" + number(2) + number(20 + json.size()) + number(json.size()) + "JSON" + json;
+}
+
+void TestLayout::testImportModel()
+{
+    QTemporaryDir dir;
+    const QString models = dir.filePath("config/models");
+    writeFile(dir.filePath("in/my camera.gltf"), R"({"asset":{"version":"2.0"},
+        "buffers":[{"uri":"a.bin"},{"uri":"data:application/octet-stream;base64,AAAA"}],
+        "images":[{"uri":"tex/red%20paint.png"},{"bufferView":0}]})");
+    writeFile(dir.filePath("in/a.bin"), "bin");
+    writeFile(dir.filePath("in/tex/red paint.png"), "png");
+    writeFile(dir.filePath("in/unrelated.txt"), "not copied");
+    writeFile(dir.filePath("in/one.glb"), glb(R"({"asset":{"version":"2.0"}})"));
+
+    QString error;
+    QCOMPARE(ModelImporter::import(dir.filePath("in/my camera.gltf"), models, error), QString("my camera/my camera.gltf"));
+    QVERIFY(QFile::exists(models + "/my camera/a.bin"));
+    QVERIFY(QFile::exists(models + "/my camera/tex/red paint.png"));
+    QVERIFY(!QFile::exists(models + "/my camera/unrelated.txt"));
+    QCOMPARE(ModelImporter::import(dir.filePath("in/my camera.gltf"), models, error), QString("my camera 2/my camera.gltf"));
+    QCOMPARE(ModelImporter::import(dir.filePath("in/one.glb"), models, error), QString("one/one.glb"));
+
+    LayoutConfig layout;
+    layout.setModelSearchPaths({dir.filePath("config")});
+    QCOMPARE(layout.modelUrl("models/one/one.glb"), QUrl::fromLocalFile(models + "/one/one.glb"));
+    QVERIFY(layout.modelExists("models/one/one.glb"));
+    QVERIFY(layout.modelUrl("models/gone.glb").isEmpty());
+}
+
+void TestLayout::testImportModelFailures_data()
+{
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<QByteArray>("content");
+    QTest::newRow("not glTF") << "a.gltf" << QByteArray("hello");
+    QTest::newRow("truncated glb") << "a.glb" << glb(R"({"asset":{"version":"2.0"}})").left(30);
+    QTest::newRow("version 1") << "a.gltf" << QByteArray(R"({"asset":{"version":"1.0"}})");
+    QTest::newRow("other type") << "a.obj" << QByteArray("v 0 0 0");
+    QTest::newRow("missing file") << "a.gltf" << QByteArray(R"({"asset":{"version":"2.0"},"buffers":[{"uri":"gone.bin"}]})");
+    QTest::newRow("outside folder") << "a.gltf" << QByteArray(R"({"asset":{"version":"2.0"},"buffers":[{"uri":"x/../../secret"}]})");
+    QTest::newRow("encoded outside") << "a.gltf" << QByteArray(R"({"asset":{"version":"2.0"},"buffers":[{"uri":"%2e%2e/secret"}]})");
+    QTest::newRow("absolute") << "a.glb" << glb(R"({"asset":{"version":"2.0"},"images":[{"uri":"/etc/hostname"}]})");
+    QTest::newRow("web address") << "a.gltf" << QByteArray(R"({"asset":{"version":"2.0"},"images":[{"uri":"https://example.com/a.png"}]})");
+}
+
+void TestLayout::testImportModelFailures()
+{
+    QFETCH(QString, name);
+    QFETCH(QByteArray, content);
+    QTemporaryDir dir;
+    writeFile(dir.filePath("secret"), "x");
+    writeFile(dir.filePath("in/" + name), content);
+    QString error;
+    QVERIFY(ModelImporter::import(dir.filePath("in/" + name), dir.filePath("models"), error).isEmpty());
+    QVERIFY(!error.isEmpty());
+    // nothing left behind
+    QVERIFY(QDir(dir.filePath("models")).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot).isEmpty());
 }
 
 QTEST_MAIN(TestLayout)

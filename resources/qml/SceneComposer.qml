@@ -35,16 +35,24 @@ Node {
         return map;
     }
     
+    // Changes only when parts are added, removed, renamed or remounted. Other edits then
+    // update the existing parts instead of making (and loading) them all again.
+    property var rootIds: []
+    onChildrenMapChanged: {
+        let ids = (childrenMap[""] || []).map(n => n.id)
+        if (JSON.stringify(ids) !== JSON.stringify(rootIds)) rootIds = ids
+    }
+
     // Root nodes (those with empty or missing parent)
     Instantiator {
-        model: root.childrenMap[""] || []
+        model: root.rootIds
         
         delegate: Loader {
             source: "SceneNode.qml"
             onLoaded: {
                 if (item) {
                     item.parent = root
-                    item.nodeData = Qt.binding(function() { return modelData })
+                    item.nodeData = Qt.binding(function() { return (root.childrenMap[""] || []).find(n => n.id === modelData) || null })
                     item.childrenMap = Qt.binding(function() { return root.childrenMap })
                     item.sharedMaterials = Qt.binding(function() {
                         return {

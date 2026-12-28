@@ -79,8 +79,14 @@ export EXTRA_PLATFORM_PLUGINS="libqwayland.so"     # xcb is always deployed
 export APPIMAGE_EXTRACT_AND_RUN=1                  # no FUSE needed to run the tools
 export LINUXDEPLOY_OUTPUT_VERSION="$VERSION"
 
+# loads imported glTF models; the Qt plugin doesn't know that RuntimeLoader needs it
+IMPORTERS=$APPDIR/usr/plugins/assetimporters
+mkdir -p "$IMPORTERS"
+cp "$QT_DIR/plugins/assetimporters/libassimp.so" "$IMPORTERS/"
+
 linuxdeploy-x86_64.AppImage \
     --appdir "$APPDIR" \
+    --deploy-deps-only "$IMPORTERS" \
     --executable "$APPDIR/usr/bin/astroit" \
     --desktop-file "$APPDIR/usr/share/applications/astroit.desktop" \
     --icon-file "$APPDIR/usr/share/icons/hicolor/256x256/apps/astroit.png" \

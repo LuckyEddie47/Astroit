@@ -11,6 +11,14 @@ Node {
     property var childrenMap: ({})
     property var sharedMaterials: ({})
 
+    // See SceneComposer.rootIds
+    property var childIds: []
+    readonly property var childNodes: (nodeData && nodeData.id && childrenMap[nodeData.id]) || []
+    onChildNodesChanged: {
+        let ids = childNodes.map(n => n.id)
+        if (JSON.stringify(ids) !== JSON.stringify(childIds)) childIds = ids
+    }
+
     // A flap or roof that follows the shutter turns red if the shutter has a fault, along with
     // the parts mounted on it
     property bool parentAlert: false
@@ -35,10 +43,10 @@ Node {
         id: motionNode
         
         type: {
-            if (!nodeData || !nodeData.motion) return PhysicalRelationship.None;
+            if (!nodeData || !nodeData.motion) return PhysicalRelationship.Fixed;
             if (nodeData.motion.type === "rotation") return PhysicalRelationship.Rotation;
             if (nodeData.motion.type === "linear") return PhysicalRelationship.Linear;
-            return PhysicalRelationship.None;
+            return PhysicalRelationship.Fixed;
         }
         
         axis: (nodeData && nodeData.motion && nodeData.motion.axis) ? nodeData.motion.axis : Qt.vector3d(0, 1, 0)
@@ -66,8 +74,9 @@ Node {
                 if (!nodeData || !nodeData.model) return "";
                 let m = nodeData.model;
                 if (m.endsWith(".qml")) return m;
+                if (/\.(glb|gltf)$/i.test(m)) return "ImportedModel.qml";
                 // Auto-append .qml if it's a known component name and not a primitive
-                if (!m.startsWith("#") && !m.endsWith(".mesh") && !m.endsWith(".glb") && !m.endsWith(".gltf") && !m.endsWith(".obj")) {
+                if (!m.startsWith("#") && !m.endsWith(".mesh")) {
                     return m + ".qml";
                 }
                 return "";
@@ -92,6 +101,9 @@ Node {
                     // for models with a moving part of their own, e.g. the dome's shutter
                     if (item.hasOwnProperty("controller"))
                         item.controller = Qt.binding(function() { return motionNode.targetController })
+                    // imported models; last, as this loads the file
+                    if (item.hasOwnProperty("source") && source.toString().endsWith("ImportedModel.qml"))
+                        item.source = Qt.binding(function() { return nodeData ? layout.modelUrl(nodeData.model) : "" })
                 }
             }
         }
@@ -108,7 +120,7 @@ Node {
                 let m = nodeData.model;
                 if (m.endsWith(".qml")) return "";
                 if (m.startsWith("#")) return m; // Built-in primitives
-                if (m.endsWith(".mesh") || m.endsWith(".glb") || m.endsWith(".gltf") || m.endsWith(".obj")) return m;
+                if (m.endsWith(".mesh")) return m;
                 return "";
             }
             materials: [ (root.highlighted ? sharedMaterials.selection : sharedMaterials.default) || null ]
@@ -130,14 +142,14 @@ Node {
 
         // Recursively instantiate children
         Instantiator {
-            model: (nodeData && nodeData.id) ? (childrenMap[nodeData.id] || []) : []
+            model: root.childIds
             
             delegate: Loader {
                 source: "SceneNode.qml"
                 onLoaded: {
                     if (item) {
                         item.parent = motionNode
-                        item.nodeData = Qt.binding(function() { return modelData })
+                        item.nodeData = Qt.binding(function() { return root.childNodes.find(n => n.id === modelData) || null })
                         item.childrenMap = Qt.binding(function() { return root.childrenMap })
                         item.parentAlert = Qt.binding(function() { return root.alert })
                         item.sharedMaterials = Qt.binding(function() { return root.sharedMaterials })

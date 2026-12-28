@@ -10,7 +10,7 @@ Node {
     enum Type {
         Rotation,
         Linear,
-        None
+        Fixed // not "None": Node has a None of its own, which is 0, the same as Rotation
     }
     
     property int type: PhysicalRelationship.Rotation
@@ -28,6 +28,10 @@ Node {
     property string targetCommand: ""
 
     onPropertyLinkChanged: {
+        // relinked: the old position means nothing now
+        glide.stop();
+        placed = false;
+        value = 0;
         if (!propertyLink) {
             targetController = null;
             targetPropertyName = "";
@@ -46,6 +50,7 @@ Node {
         targetCommand = (propDef && propDef.command) ? propDef.command : "";
         
         targetController = app.getController(controllerName);
+        updateValue();
     }
     
     // Parsed value by property name; for a property added in capabilities.yaml, the reply

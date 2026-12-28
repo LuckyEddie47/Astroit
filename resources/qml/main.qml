@@ -3,6 +3,7 @@
 
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import QtQuick3D
 import QtQuick3D.Helpers
@@ -137,6 +138,28 @@ ApplicationWindow {
     
     property var selectedSceneNode: null
 
+    // Why an imported model can't be shown, by scene node id; set by ImportedModel
+    property var modelErrors: ({})
+    function setModelError(nodeId, error) {
+        if ((modelErrors[nodeId] || "") === error) return
+        let errors = Object.assign({}, modelErrors)
+        errors[nodeId] = error
+        modelErrors = errors
+    }
+
+    // Adds a part to the scene and selects it. Named box, box 2, box 3...
+    function addPart(name, model, size) {
+        let id = name
+        for (let n = 2; layout.sceneNodes.some(node => node.id === id); n++) id = name + " " + n
+        layout.addSceneNode({
+            "id": id,
+            "model": model,
+            "size": size,
+            "motion": { "type": "none", "axis": Qt.vector3d(0, 1, 0), "property": "" }
+        })
+        selectedSceneNode = layout.sceneNodes.find(node => node.id === id) || null
+    }
+
     // Controller whose sidebar panel and scene parts are highlighted, by clicking either; "" for none
     property string focusedController: ""
     readonly property color focusColor: "#ffb300"
@@ -194,6 +217,36 @@ ApplicationWindow {
                 text: qsTr("Settings")
                 onClicked: settingsDialog.open()
             }
+        }
+    }
+
+    FileDialog {
+        id: importDialog
+        title: qsTr("Import 3D model")
+        nameFilters: [qsTr("glTF models (*.glb *.gltf)")]
+        onAccepted: {
+            let result = app.importModel(selectedFile)
+            if (result.error) {
+                importErrorDialog.message = result.error
+                importErrorDialog.open()
+            } else {
+                addPart(result.name, result.model, Qt.vector3d(0.5, 0.5, 0.5))
+            }
+        }
+    }
+
+    Dialog {
+        id: importErrorDialog
+        property string message: ""
+        title: qsTr("The model can't be imported")
+        anchors.centerIn: parent
+        width: 380
+        modal: true
+        standardButtons: Dialog.Ok
+        Label {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: importErrorDialog.message
         }
     }
 
@@ -832,7 +885,10 @@ ApplicationWindow {
                 for (let hit of pickAll(x, y)) {  // nearest first
                     let id = hit.objectHit ? hit.objectHit.objectName : ""
                     if (!id) continue
-                    if (hit.objectHit.clickThrough !== true) return id
+                    // set on the model itself, or for an imported one on what holds it
+                    let object = hit.objectHit
+                    while (object && object.clickThrough === undefined) object = object.parent
+                    if (!object || !object.clickThrough) return id
                     if (!enclosureId) enclosureId = id
                 }
                 return enclosureId
@@ -1164,18 +1220,14 @@ ApplicationWindow {
                     text: "+"
                     onClicked: {
                         let part = assetCombo.model[assetCombo.currentIndex]
-                        // box, box 2, box 3...
-                        let id = part.base
-                        for (let n = 2; layout.sceneNodes.some(node => node.id === id); n++) id = part.base + " " + n
-                        layout.addSceneNode({
-                            "id": id,
-                            "model": part.model,
-                            "size": part.size || Qt.vector3d(1, 1, 1),
-                            "motion": { "type": "none", "axis": Qt.vector3d(0, 1, 0), "property": "" }
-                        })
-                        selectedSceneNode = layout.sceneNodes.find(node => node.id === id) || null
+                        addPart(part.base, part.model, part.size || Qt.vector3d(1, 1, 1))
                     }
                 }
+            }
+            Button {
+                text: qsTr("Import 3D model (.glb, .gltf)...")
+                Layout.fillWidth: true
+                onClicked: importDialog.open()
             }
             
             SceneInspector {

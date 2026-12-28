@@ -9,6 +9,7 @@
 #include <QList>
 #include <QVector3D>
 #include <QObject>
+#include <QUrl>
 #include "ValueMappingEngine.h"
 
 namespace Astroit {
@@ -37,8 +38,8 @@ struct SceneNodeConfig {
     bool encloses = false;        // see-through when the parts inside it need to be seen
     
     struct Motion {
-        QString type; // "rotation", "linear", "none"
-        QVector3D axis;
+        QString type = "none"; // or "rotation", "linear"
+        QVector3D axis{0, 1, 0};
         QString propertyLink;
         MappingDefinition mapping;
     } motion;
@@ -73,6 +74,8 @@ public:
     // "#Cube" style primitives always exist; "qrc:/..." and absolute paths are checked
     // as given; anything else is looked up in the search folders
     bool modelExists(const QString& model) const;
+    // Where to load a model file from, by the same rules; empty if it doesn't exist
+    Q_INVOKABLE QUrl modelUrl(const QString& model) const;
     
     void setDefaults();
     void setDefaultWidgets();
@@ -123,6 +126,8 @@ signals:
     void validationChanged();
 
 private:
+    QString findModel(const QString& model) const;
+
     QList<WidgetConfig> m_widgets;
     QList<SceneNodeConfig> m_sceneNodes;
     QList<QList<SceneNodeConfig>> m_replacedScenes;

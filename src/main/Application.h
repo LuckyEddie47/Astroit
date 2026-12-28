@@ -48,6 +48,9 @@ public:
     Q_INVOKABLE Astroit::ControllerProxy* getController(const QString& name);
     Q_INVOKABLE void saveConfig();
     Q_INVOKABLE void saveLayout();
+    // Copies a glTF model into the config folder's "models". Returns name and model, for a
+    // scene node, or error.
+    Q_INVOKABLE QVariantMap importModel(const QUrl& file);
 
     QString systemStatus() const;
 

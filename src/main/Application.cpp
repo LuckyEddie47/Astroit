@@ -19,6 +19,8 @@
 #ifdef Q_OS_UNIX
 #include <unistd.h>
 
+#include "ModelImporter.h"
+
 namespace {
 
 // Copies of resources/qml on disk, tried before the compiled-in resources. The first is
@@ -111,6 +113,19 @@ void Application::saveLayout()
     } else {
         Logger::instance().info("Layout saved successfully to " + m_layoutPath);
     }
+}
+
+QVariantMap Application::importModel(const QUrl& file)
+{
+    QString error;
+    const QString path = file.toLocalFile();
+    const QString copy = ModelImporter::import(path, m_configDir + "/models", error);
+    if (copy.isEmpty()) {
+        Logger::instance().warning("Failed to import model " + path + ": " + error);
+        return {{"error", error}};
+    }
+    Logger::instance().info("Imported model " + path + " as models/" + copy);
+    return {{"name", QFileInfo(path).completeBaseName()}, {"model", "models/" + copy}};
 }
 
 void Application::setTheme(const QString& theme)
@@ -393,7 +408,8 @@ bool Application::loadConfiguration()
     }
 
     // Load layout; its models are checked where the scene will load them from
-    m_layout.setModelSearchPaths({qmlDirectory()});
+    // (the config folder holds imported ones)
+    m_layout.setModelSearchPaths({qmlDirectory(), m_configDir});
     if (!QFile::exists(m_layoutPath)) {
         m_layout.setDefaults();
         m_layout.saveToFile(m_layoutPath, errorMessage);
