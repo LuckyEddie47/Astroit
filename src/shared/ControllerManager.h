@@ -62,6 +62,8 @@ public:
     ControllerStatus getControllerStatus(const QString& name) const;
     DeviceState getControllerDeviceState(const QString& name) const;
     bool isControllerEnabled(const QString& name) const;
+    // see ControllerInfo::isReachable; false for an unknown name
+    bool isControllerReachable(const QString& name) const;
     QString getControllerType(const QString& name) const;
     SystemStatus getSystemStatus() const;
     QStringList getControllerNames() const;

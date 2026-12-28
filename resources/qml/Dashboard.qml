@@ -387,6 +387,9 @@ Item {
 
         updateValue();
 
+        // dim the widget while its controller's values aren't being updated
+        widget.opacity = Qt.binding(function() { return controller.stale ? 0.4 : 1.0 });
+
         // Use a persistent connection mechanism or handle cleanup
         controller.propertyChanged.connect(function(name, value) {
             if (name === propertyName) {

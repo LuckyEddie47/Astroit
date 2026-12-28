@@ -13,6 +13,7 @@ ControllerProxy::ControllerProxy(const QString& name, ControllerManager* manager
     , m_dec(0.0)
     , m_shutterStatus("Unknown")
     , m_sideOfPier("Unknown")
+    , m_stale(true)
 {
     if (m_manager) {
         connect(m_manager, &ControllerManager::controllerDataUpdated,
@@ -21,8 +22,15 @@ ControllerProxy::ControllerProxy(const QString& name, ControllerManager* manager
                 this, &ControllerProxy::onStatusChanged);
         connect(m_manager, &ControllerManager::controllerDeviceStateChanged,
                 this, [this](const QString& name, DeviceState) {
-            if (name == m_name) emit deviceStateChanged();
+            if (name != m_name) return;
+            emit deviceStateChanged();
+            updateStale();
         });
+        connect(m_manager, &ControllerManager::controllerEnabledChanged,
+                this, [this](const QString& name, bool) {
+            if (name == m_name) updateStale();
+        });
+        m_stale = !m_manager->isControllerReachable(m_name);
     }
 }
 
@@ -52,6 +60,9 @@ QString ControllerProxy::deviceState() const
 void ControllerProxy::onDataUpdated(const QString& controllerName, const QString& command, const QString& value)
 {
     if (controllerName != m_name) return;
+
+    m_lastUpdate = QDateTime::currentDateTime();
+    emit lastUpdateChanged();
 
     // Update generic property map
     if (m_properties.value(command) != value) {
@@ -105,6 +116,16 @@ void ControllerProxy::onStatusChanged(const QString& name, ControllerStatus stat
 {
     if (name == m_name) {
         emit statusChanged();
+        updateStale();
+    }
+}
+
+void ControllerProxy::updateStale()
+{
+    bool stale = !m_manager || !m_manager->isControllerReachable(m_name);
+    if (stale != m_stale) {
+        m_stale = stale;
+        emit staleChanged();
     }
 }
 

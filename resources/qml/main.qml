@@ -12,6 +12,21 @@ ApplicationWindow {
 
     property var observatoryController: app.getController("Observatory")
     property var telescopeController: app.getController("Telescope")
+
+    // Opacity for values that aren't being updated (see ControllerProxy::stale)
+    readonly property real staleOpacity: 0.4
+
+    // e.g. "Offline · last update 11:42:07", for a controller whose values are stale
+    function staleText(ctrl) {
+        if (!ctrl || !ctrl.stale) return ""
+        var why = ctrl.deviceState === "Offline" ? qsTr("Offline")
+                : ctrl.status === "Connecting" ? qsTr("Connecting")
+                : qsTr("Not connected")
+        var when = (ctrl.lastUpdate && !isNaN(ctrl.lastUpdate.getTime()))
+                ? qsTr("last update %1").arg(Qt.formatDateTime(ctrl.lastUpdate, "HH:mm:ss"))
+                : qsTr("no data yet")
+        return why + " · " + when
+    }
     
     // Validation error banner
     Rectangle {
@@ -432,7 +447,7 @@ ApplicationWindow {
                     // Data display
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 150
+                        Layout.preferredHeight: 150 + (observatoryController && observatoryController.stale ? 20 : 0)
                         color: app.theme === "Dark" ? "#333333" : "white"
                         radius: 5
                         border.color: "#cccccc"
@@ -448,8 +463,16 @@ ApplicationWindow {
                                 color: app.theme === "Dark" ? "white" : "black"
                             }
 
+                            Label {
+                                visible: text !== ""
+                                text: staleText(observatoryController)
+                                color: "orange"
+                                font.italic: true
+                            }
+
                             GridLayout {
                                 columns: 2
+                                opacity: observatoryController && observatoryController.stale ? staleOpacity : 1.0
                                 Label {
                                     text: "Azimuth:"
                                     color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
@@ -503,13 +526,14 @@ ApplicationWindow {
                         Layout.alignment: Qt.AlignHCenter
                         status: observatoryController ? observatoryController.shutterStatus : "Unknown"
                         visible: observatoryController !== null
+                        opacity: observatoryController && observatoryController.stale ? staleOpacity : 1.0
                         color: app.theme === "Dark" ? "#333333" : "white"
                     }
 
                     // Telescope Data display
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 170
+                        Layout.preferredHeight: 170 + (telescopeController && telescopeController.stale ? 20 : 0)
                         color: app.theme === "Dark" ? "#333333" : "white"
                         radius: 5
                         border.color: "#cccccc"
@@ -525,8 +549,16 @@ ApplicationWindow {
                                 color: app.theme === "Dark" ? "white" : "black"
                             }
 
+                            Label {
+                                visible: text !== ""
+                                text: staleText(telescopeController)
+                                color: "orange"
+                                font.italic: true
+                            }
+
                             GridLayout {
                                 columns: 2
+                                opacity: telescopeController && telescopeController.stale ? staleOpacity : 1.0
                                 Label {
                                     text: "Azimuth:"
                                     color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
@@ -592,6 +624,7 @@ ApplicationWindow {
                             Layout.alignment: Qt.AlignHCenter
                             label: "Dome Azimuth"
                             value: observatoryController ? observatoryController.azimuth : 0
+                            opacity: observatoryController && observatoryController.stale ? staleOpacity : 1.0
                             width: 180
                             height: 180
                         }
@@ -600,6 +633,7 @@ ApplicationWindow {
                             Layout.alignment: Qt.AlignHCenter
                             label: "Mount Azimuth"
                             value: telescopeController ? telescopeController.azimuth : 0
+                            opacity: telescopeController && telescopeController.stale ? staleOpacity : 1.0
                             width: 180
                             height: 180
                             needleColor: "blue"
@@ -609,6 +643,7 @@ ApplicationWindow {
                             Layout.alignment: Qt.AlignHCenter
                             label: "Altitude"
                             value: telescopeController ? telescopeController.altitude : 0
+                            opacity: telescopeController && telescopeController.stale ? staleOpacity : 1.0
                             width: 80
                             height: 180
                         }

@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QString>
 #include <QVariant>
+#include <QDateTime>
 #include "ControllerManager.h"
 
 namespace ObservatoryMonitor {
@@ -18,6 +19,11 @@ class ControllerProxy : public QObject
     Q_PROPERTY(double dec READ dec NOTIFY decChanged)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
     Q_PROPERTY(QString deviceState READ deviceState NOTIFY deviceStateChanged)
+    // true while the values aren't being updated: the device reports offline, the broker
+    // connection is down or (re)connecting, or the controller is disabled
+    Q_PROPERTY(bool stale READ stale NOTIFY staleChanged)
+    // time of the last reply received from the device; invalid if none yet
+    Q_PROPERTY(QDateTime lastUpdate READ lastUpdate NOTIFY lastUpdateChanged)
     Q_PROPERTY(QString shutterStatus READ shutterStatus NOTIFY shutterStatusChanged)
     Q_PROPERTY(QString sideOfPier READ sideOfPier NOTIFY sideOfPierChanged)
 
@@ -32,6 +38,8 @@ public:
     double dec() const { return m_dec; }
     QString status() const;
     QString deviceState() const;
+    bool stale() const { return m_stale; }
+    QDateTime lastUpdate() const { return m_lastUpdate; }
     QString shutterStatus() const { return m_shutterStatus; }
     QString sideOfPier() const { return m_sideOfPier; }
 
@@ -50,6 +58,8 @@ signals:
     void decChanged();
     void statusChanged();
     void deviceStateChanged();
+    void staleChanged();
+    void lastUpdateChanged();
     void shutterStatusChanged();
     void sideOfPierChanged();
     void propertyChanged(const QString& name, const QVariant& value);
@@ -59,6 +69,8 @@ private slots:
     void onStatusChanged(const QString& name, ControllerStatus status);
 
 private:
+    void updateStale();
+
     QString m_name;
     ControllerManager* m_manager;
     
@@ -69,6 +81,8 @@ private:
     QString m_shutterStatus;
     QString m_sideOfPier;
     QHash<QString, QVariant> m_properties;
+    bool m_stale;
+    QDateTime m_lastUpdate;
 };
 
 } // namespace ObservatoryMonitor

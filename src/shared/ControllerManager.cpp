@@ -199,6 +199,11 @@ bool ControllerManager::isControllerEnabled(const QString& name) const
     return m_controllers.contains(name) ? m_controllers[name].enabled : false;
 }
 
+bool ControllerManager::isControllerReachable(const QString& name) const
+{
+    return m_controllers.contains(name) ? m_controllers[name].isReachable() : false;
+}
+
 QString ControllerManager::getControllerType(const QString& name) const
 {
     if (m_controllers.contains(name) && m_controllers[name].controller) {
