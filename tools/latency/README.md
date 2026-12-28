@@ -65,3 +65,24 @@ This needs `sudo` on the broker host, so it isn't in `run.sh`:
 No measurable effect while connected. With the broker stopped, the OCS controller
 (Teensy + W5500) stalled once for 170 ms, which matches the plugin's blocking W5x00
 connect (`MQTT_ETHERNET_CONNECT_TIMEOUT`, 200 ms).
+
+## Results, 2026-12-28: OCS with a 15 ms W5x00 connect timeout
+
+The OCS controller reflashed with the MQTT plugin from `mqtt_robustness` commit `e17c898`,
+which lowers `MQTT_ETHERNET_CONNECT_TIMEOUT` from 200 ms to 15 ms. The mount firmware
+was unchanged. Queries at 20/s; times in ms.
+
+| Condition | Queries | OCS median | OCS p99 | OCS max | Mount median | Mount max |
+|---|---|---|---|---|---|---|
+| Broker stopped during the run | 3,000 | 2.1 | 11.6 | **23.5** | 6.3 | 49.4 |
+| Connected, after the broker restarted | 1,200 | 2.1 | 2.4 | 20.2 | 7.1 | 53.1 |
+
+Losing the broker now holds up the OCS command port for about 24 ms at most, down from
+170 ms. That fits the new limit: up to 15 ms to close the dead connection plus up to 15 ms
+for the immediate reconnect, on top of the normal 2 ms reply. Latency while connected is
+unchanged. The mount's occasional 40–50 ms replies are Wi-Fi noise, as in the earlier runs.
+
+The broker-stopped run also showed an 11.5 ms OCS reply once a second, both before and
+after the broker stopped, and it ended on its own about 75 s after the broker stopped. It
+didn't appear in the connected run on the same firmware, so it was most likely another
+client querying the OCS (for example its web page), not the plugin. That wasn't confirmed.
