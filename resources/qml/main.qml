@@ -72,20 +72,14 @@ ApplicationWindow {
     palette.disabled.text: themed("#777777", "#9a9a9a")
     palette.disabled.buttonText: themed("#777777", "#9a9a9a")
 
-    property var observatoryController: app.getController("Observatory")
-    property var telescopeController: app.getController("Telescope")
-
     // Opacity for values that aren't being updated (see ControllerProxy::stale)
     readonly property real staleOpacity: 0.4
 
-    // true once ctrl has a value for the named property (see ControllerProxy::values)
-    function received(ctrl, name) {
-        return !!ctrl && ctrl.values[name] !== undefined
-    }
-
-    // How to show one of a controller's values; see CapabilityRegistry::reading
-    function reading(ctrl, name, compact) {
-        return caps.reading(ctrl ? ctrl.name : "", name, ctrl ? ctrl.values[name] : undefined, compact === true)
+    // Text colour that can be read on a background; the theme's if that is see-through
+    function textOn(background) {
+        let color = Qt.color(String(background))
+        if (color.a < 0.5) return app.darkTheme ? "white" : "black"
+        return 0.299 * color.r + 0.587 * color.g + 0.114 * color.b < 0.55 ? "white" : "black"
     }
 
     // e.g. "Offline · last update 11:42:07", for a controller whose values are stale
@@ -158,6 +152,9 @@ ApplicationWindow {
         selectedSceneNode = layout.sceneNodes.find(node => node.id === id) || null
     }
 
+    // Widget selected in the Dashboard editor, on the Dashboard or in the sidebar; "" for none
+    property string selectedWidgetId: ""
+
     // Controller whose sidebar panel and scene parts are highlighted, by clicking either; "" for none
     property string focusedController: ""
     readonly property color focusColor: "#ffb300"
@@ -182,7 +179,7 @@ ApplicationWindow {
 
     Connections {
         target: app
-        function onEditorModeChanged() { focusedController = "" }
+        function onEditorModeChanged() { focusedController = ""; selectedWidgetId = "" }
         function onLayoutNotSaved(reason) { layoutProblemDialog.show(qsTr("Layout not saved"), reason) }
     }
 
@@ -588,162 +585,9 @@ ApplicationWindow {
         layoutDirection: app.sidebarPosition === "Right" ? Qt.RightToLeft : Qt.LeftToRight
 
         // Sidebar
-        Rectangle {
+        Sidebar {
             Layout.fillHeight: true
             Layout.preferredWidth: app.sidebarWidth
-            color: app.darkTheme ? "#222222" : "#f0f0f0"
-            visible: true // Could add a toggle for this too
-
-            ScrollView {
-                anchors.fill: parent
-                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-                clip: true
-
-                ColumnLayout {
-                    width: parent.width - 20
-                    anchors.margins: 10
-                    spacing: 15
-
-                    Label {
-                        text: qsTr("Controllers")
-                        font.pixelSize: 18
-                        font.bold: true
-                        color: app.darkTheme ? "white" : "black"
-                    }
-
-                    ListView {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: contentHeight
-                        model: controllerModel
-                        interactive: false
-                        clip: true
-
-                        delegate: ItemDelegate {
-                            width: parent.width
-                            background: Rectangle {
-                                color: app.darkTheme ? "#333333" : "#e0e0e0"
-                                visible: highlighted || hovered
-                            }
-                            contentItem: RowLayout {
-                                spacing: 10
-                                ColumnLayout {
-                                    Label {
-                                        text: name
-                                        font.bold: true
-                                        color: app.darkTheme ? "white" : "black"
-                                    }
-                                }
-                                Item {
-                                    Layout.fillWidth: true
-                                }
-                                Label {
-                                    // broker connected, but the device's status topic says offline
-                                    visible: status === 2 && deviceState === "Offline"
-                                    text: qsTr("Offline")
-                                    color: "red"
-                                }
-                                Rectangle {
-                                    width: 12
-                                    height: 12
-                                    radius: 6
-                                    // green: connected and the device isn't offline; red: error or device offline; orange: (re)connecting
-                                    color: status === 3 || (status === 2 && deviceState === "Offline") ? "red" : (status === 2 ? "green" : "orange")
-                                }
-                            }
-                        }
-                    }
-
-                    ControllerPanel {
-                        Layout.fillWidth: true
-                        controller: observatoryController
-                        rows: [
-                            { name: "Azimuth", label: qsTr("Azimuth") },
-                            { name: "Altitude", label: qsTr("Altitude"), optional: true },
-                            { name: "RA", label: qsTr("RA"), optional: true },
-                            { name: "Dec", label: qsTr("Dec"), optional: true },
-                            { name: "Shutter", label: qsTr("Shutter") }
-                        ]
-                    }
-
-                    ShutterStatus {
-                        Layout.alignment: Qt.AlignHCenter
-                        status: observatoryController ? observatoryController.shutterStatus : "Unknown"
-                        position: observatoryController ? observatoryController.values.ShutterPosition : undefined
-                        readonly property bool focused: observatoryController !== null && focusedController === observatoryController.name
-                        border.color: focused ? focusColor : "#cccccc"
-                        border.width: focused ? 3 : 1
-                        TapHandler { onTapped: toggleFocus(observatoryController.name) }
-                        HoverHandler { cursorShape: Qt.PointingHandCursor }
-                        visible: observatoryController !== null
-                        opacity: observatoryController && observatoryController.stale ? staleOpacity : 1.0
-                        color: app.darkTheme ? "#333333" : "white"
-                    }
-
-                    ControllerPanel {
-                        Layout.fillWidth: true
-                        controller: telescopeController
-                        rows: [
-                            { name: "Azimuth", label: qsTr("Azimuth") },
-                            { name: "Altitude", label: qsTr("Altitude") },
-                            { name: "RA", label: qsTr("RA") },
-                            { name: "Dec", label: qsTr("Dec") },
-                            { name: "PierSide", label: qsTr("Side of Pier") }
-                        ]
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        visible: app.showGauges
-                        spacing: 15
-
-                        Label {
-                            text: qsTr("Visual Gauges")
-                            font.pixelSize: 18
-                            font.bold: true
-                            Layout.topMargin: 10
-                            color: app.darkTheme ? "white" : "black"
-                        }
-
-                        CircularGauge {
-                            Layout.alignment: Qt.AlignHCenter
-                            visible: observatoryController !== null
-                            label: qsTr("Dome Azimuth")
-                            reading: mainWindow.reading(observatoryController, "Azimuth", true)
-                            focused: observatoryController !== null && focusedController === observatoryController.name
-                            opacity: observatoryController && observatoryController.stale ? staleOpacity : 1.0
-                            TapHandler { onTapped: toggleFocus(observatoryController.name) }
-                            HoverHandler { cursorShape: Qt.PointingHandCursor }
-                        }
-
-                        CircularGauge {
-                            Layout.alignment: Qt.AlignHCenter
-                            visible: telescopeController !== null
-                            label: qsTr("Mount Azimuth")
-                            reading: mainWindow.reading(telescopeController, "Azimuth", true)
-                            focused: telescopeController !== null && focusedController === telescopeController.name
-                            opacity: telescopeController && telescopeController.stale ? staleOpacity : 1.0
-                            needleColor: "blue"
-                            TapHandler { onTapped: toggleFocus(telescopeController.name) }
-                            HoverHandler { cursorShape: Qt.PointingHandCursor }
-                        }
-
-                        LevelGauge {
-                            Layout.alignment: Qt.AlignHCenter
-                            visible: telescopeController !== null
-                            label: qsTr("Altitude")
-                            reading: mainWindow.reading(telescopeController, "Altitude", true)
-                            focused: telescopeController !== null && focusedController === telescopeController.name
-                            opacity: telescopeController && telescopeController.stale ? staleOpacity : 1.0
-                            TapHandler { onTapped: toggleFocus(telescopeController.name) }
-                            HoverHandler { cursorShape: Qt.PointingHandCursor }
-                        }
-                    }
-
-                    Item {
-                        Layout.preferredHeight: 20
-                    }
-                }
-            }
         }
 
         // Main Content Area

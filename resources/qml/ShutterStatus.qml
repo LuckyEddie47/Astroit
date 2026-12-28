@@ -12,6 +12,7 @@ Rectangle {
     property var position: undefined // percent open, shown while moving or stopped part way
 
     property string label: qsTr("Shutter Status")
+    property color textColor: "black"
 
     implicitWidth: 195
     implicitHeight: 60
@@ -49,12 +50,14 @@ Rectangle {
         ColumnLayout {
             Label {
                 text: root.label
+                color: root.textColor
                 font.bold: true
                 font.pixelSize: 12
             }
             Label {
                 text: root.position !== undefined && ["Opening", "Closing", "Stopped"].indexOf(root.status) >= 0
                         ? qsTr("%1 · %2% open").arg(root.status).arg(Math.round(root.position)) : root.status
+                color: root.textColor
                 font.pixelSize: root.status === "Open" || root.status === "Closed" ? 16 : 12
             }
         }

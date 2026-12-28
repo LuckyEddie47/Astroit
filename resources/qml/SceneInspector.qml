@@ -174,24 +174,9 @@ Rectangle {
                 }
 
                 Label { text: qsTr("Colour:") }
-                RowLayout {
-                    TextField {
-                        Layout.fillWidth: true
-                        selectByMouse: true
-                        placeholderText: qsTr("#RRGGBB or a name; empty for the usual")
-                        function shownValue() { return activeNode ? activeNode.color : "" }
-                        text: shownValue()
-                        onEditingFinished: {
-                            if (activeNode && text.trim() !== activeNode.color) updateNode("color", text.trim())
-                            text = Qt.binding(shownValue)
-                        }
-                    }
-                    Rectangle {
-                        width: 20
-                        height: 20
-                        color: activeNode && activeNode.color ? activeNode.color : "transparent"
-                        border.color: "gray"
-                    }
+                ColorField {
+                    shown: activeNode ? activeNode.color : ""
+                    onEdited: (color) => updateNode("color", color)
                 }
 
                 CheckBox {

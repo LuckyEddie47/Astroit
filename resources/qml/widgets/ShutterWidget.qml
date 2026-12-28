@@ -15,6 +15,7 @@ WidgetFrame {
         color: "transparent"
         border.width: 0
         label: widget.label
+        textColor: widget.textColor
         status: widget.source && widget.source.rawValue !== undefined ? String(widget.source.rawValue) : "Unknown"
         position: widget.source && widget.source.controller ? widget.source.controller.values.ShutterPosition : undefined
     }

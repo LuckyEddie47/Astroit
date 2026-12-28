@@ -26,6 +26,9 @@ struct WidgetConfig {
     double min = qQNaN(); // ends of a gauge's scale; NaN: the property's usual range
     double max = qQNaN();
     QString propertyLink; // e.g. "Telescope.Azimuth"
+    QStringList properties;   // for "Values", which lists several
+    QString background;       // colour; empty for the theme's, "transparent" for no frame either
+    QString color;            // of the needle, bar or text; empty for the usual
     MappingDefinition mapping;
 };
 
@@ -56,10 +59,17 @@ class LayoutConfig : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QVariantList widgets READ widgetsVariant NOTIFY widgetsChanged)
+    // Shown beside the scene and the Dashboard, from top to bottom; x and y aren't used
+    Q_PROPERTY(QVariantList sidebar READ sidebarVariant NOTIFY sidebarChanged)
     Q_PROPERTY(QVariantList sceneNodes READ sceneNodesVariant NOTIFY sceneNodesChanged)
     Q_PROPERTY(bool canUndoScene READ canUndoScene NOTIFY sceneNodesChanged)
     Q_PROPERTY(QString backgroundSource READ backgroundSource WRITE setBackgroundSource NOTIFY backgroundSourceChanged)
+    // "fill" (cropped to cover it all), "fit", "stretch", "tile" or "center"
+    Q_PROPERTY(QString backgroundFill READ backgroundFill WRITE setBackgroundFill NOTIFY backgroundFillChanged)
     Q_PROPERTY(QString backgroundColor READ backgroundColor WRITE setBackgroundColor NOTIFY backgroundColorChanged)
+    Q_PROPERTY(QString sidebarColor READ sidebarColor WRITE setSidebarColor NOTIFY sidebarColorChanged)
+    // Widgets dragged in the editor line up with its grid
+    Q_PROPERTY(bool snapToGrid READ snapToGrid WRITE setSnapToGrid NOTIFY snapToGridChanged)
     Q_PROPERTY(bool isValid READ isValid NOTIFY validationChanged)
     Q_PROPERTY(QString validationError READ validationError NOTIFY validationChanged)
     
@@ -88,6 +98,8 @@ public:
     // scene back (not the widgets)
     void reset();
     void setDefaultWidgets();
+    void setDefaultSidebar();
+    Q_INVOKABLE void resetSidebar();
     void setDefaultScene();
 
     QString backgroundSource() const { return m_backgroundSource; }
@@ -96,16 +108,36 @@ public:
     QString backgroundColor() const { return m_backgroundColor; }
     void setBackgroundColor(const QString& color);
 
+    QString backgroundFill() const { return m_backgroundFill; }
+    void setBackgroundFill(const QString& fill);
+
+    // empty for the theme's
+    QString sidebarColor() const { return m_sidebarColor; }
+    void setSidebarColor(const QString& color);
+
+    bool snapToGrid() const { return m_snapToGrid; }
+    void setSnapToGrid(bool snap);
+
+    // Where to load a background image from: a file in the config folder, an absolute path or
+    // a URL. Empty if there is none.
+    Q_INVOKABLE QUrl imageUrl(const QString& source) const;
+
     bool isValid() const { return m_isValid; }
     QString validationError() const { return m_validationError; }
 
     QList<WidgetConfig> widgets() const { return m_widgets; }
     QVariantList widgetsVariant() const;
+    QList<WidgetConfig> sidebar() const { return m_sidebar; }
+    QVariantList sidebarVariant() const;
     
     QList<SceneNodeConfig> sceneNodes() const { return m_sceneNodes; }
     QVariantList sceneNodesVariant() const;
     
+    // Widgets of the Dashboard and the sidebar alike, by id
     Q_INVOKABLE void addWidget(const QVariantMap& config);
+    Q_INVOKABLE void addSidebarWidget(const QVariantMap& config);
+    // Up (-1) or down (1) the sidebar
+    Q_INVOKABLE void moveSidebarWidget(const QString& id, int step);
     Q_INVOKABLE void removeWidget(const QString& id);
     Q_INVOKABLE void updateWidget(const QString& id, const QVariantMap& config);
 
@@ -132,16 +164,26 @@ signals:
     void sceneNodesChanged();
     void backgroundSourceChanged();
     void backgroundColorChanged();
+    void backgroundFillChanged();
+    void sidebarChanged();
+    void sidebarColorChanged();
+    void snapToGridChanged();
     void validationChanged();
 
 private:
     QString findModel(const QString& model) const;
+    void emitSettingsChanged();
+    WidgetConfig* findWidget(const QString& id, bool& inSidebar);
 
     QList<WidgetConfig> m_widgets;
+    QList<WidgetConfig> m_sidebar;
     QList<SceneNodeConfig> m_sceneNodes;
     QList<QList<SceneNodeConfig>> m_replacedScenes;
     QString m_backgroundSource;
     QString m_backgroundColor;
+    QString m_backgroundFill = "fill";
+    QString m_sidebarColor;
+    bool m_snapToGrid = true;
     bool m_isValid = true;
     QString m_validationError;
     QStringList m_modelSearchPaths{kModelResourceDir};

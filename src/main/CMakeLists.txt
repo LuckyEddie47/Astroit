@@ -35,7 +35,12 @@ qt_add_qml_module(astroit
         ../../resources/qml/SceneGizmo.qml
         ../../resources/qml/SceneInspector.qml
         ../../resources/qml/ShutterStatus.qml
-        ../../resources/qml/ControllerPanel.qml
+        ../../resources/qml/Sidebar.qml
+        ../../resources/qml/WidgetLoader.qml
+        ../../resources/qml/WidgetInspector.qml
+        ../../resources/qml/SettingField.qml
+        ../../resources/qml/ColorField.qml
+        ../../resources/qml/widgets/ValuesWidget.qml
         ../../resources/qml/states.js
         ../../resources/qml/gauge.js
         ../../resources/qml/widgets/WidgetFrame.qml

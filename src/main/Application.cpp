@@ -4,6 +4,7 @@
 #include "Application.h"
 #include "Logger.h"
 #include "WindowGeometry.h"
+#include <QImageReader>
 #include <QScreen>
 #include <QStandardPaths>
 #include <QDir>
@@ -144,6 +145,31 @@ QVariantMap Application::importModel(const QUrl& file)
     }
     Logger::instance().info("Imported model " + path + " as models/" + copy);
     return {{"name", QFileInfo(path).completeBaseName()}, {"model", "models/" + copy}};
+}
+
+QVariantMap Application::importBackground(const QUrl& file)
+{
+    const QString path = file.toLocalFile();
+    auto failed = [&](const QString& reason) -> QVariantMap {
+        Logger::instance().warning("Failed to import background " + path + ": " + reason);
+        return {{"error", reason}};
+    };
+    QImageReader image(path);
+    if (!image.canRead()) return failed(image.errorString());
+    QDir folder(m_configDir + "/backgrounds");
+    if (!folder.mkpath(".")) return failed(tr("Can't create the folder %1").arg(folder.path()));
+
+    const QFileInfo source(path);
+    QString name = source.fileName();
+    // choosing one that was imported before uses it as it is
+    if (source.absolutePath() != folder.absolutePath()) {
+        for (int n = 2; folder.exists(name); ++n)
+            name = QString("%1 %2.%3").arg(source.completeBaseName()).arg(n).arg(source.suffix());
+        QFile original(path);
+        if (!original.copy(folder.filePath(name))) return failed(original.errorString());
+    }
+    Logger::instance().info("Imported background " + path + " as backgrounds/" + name);
+    return {{"source", "backgrounds/" + name}};
 }
 
 void Application::setTheme(const QString& theme)

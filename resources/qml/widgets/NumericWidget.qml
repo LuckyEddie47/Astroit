@@ -17,7 +17,7 @@ WidgetFrame {
         anchors.margins: 8
         text: widget.label
         font.pixelSize: Math.max(12, widget.height * 0.15)
-        color: app.darkTheme ? "#aaa" : "#666"
+        color: widget.captionColor
         elide: Text.ElideRight
     }
     Label {

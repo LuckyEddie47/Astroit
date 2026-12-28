@@ -19,6 +19,9 @@ private slots:
     void testReading();
     void testReadingRange();
     void testWidgetSizeAndScale();
+    void testSidebar();
+    void testLayoutWithoutSidebar();
+    void testBackgrounds();
     void testReset();
     void testFailedSaveKeepsOldFile();
     void testImportModel();
@@ -469,6 +472,112 @@ void TestLayout::testWidgetSizeAndScale()
     loaded.updateWidget("a", {{"min", QVariant::fromValue(nullptr)}, {"max", "x"}});
     QVERIFY(!loaded.widgetsVariant().at(0).toMap().contains("min"));
     QVERIFY(!loaded.widgetsVariant().at(0).toMap().contains("max"));
+}
+
+static QStringList ids(const QList<WidgetConfig>& widgets)
+{
+    QStringList list;
+    for (const auto& w : widgets) list << w.id;
+    return list;
+}
+
+void TestLayout::testSidebar()
+{
+    QTemporaryDir dir;
+    const QString path = dir.filePath("layout.yaml");
+    QString error;
+    CapabilityRegistry caps;
+    LayoutConfig layout;
+    const QStringList usual = ids(layout.sidebar());
+    QVERIFY(usual.size() > 1);
+    QVERIFY2(layout.validate(&caps, error) || error.contains("model"), qPrintable(error));
+
+    layout.clear();
+    layout.addSidebarWidget({{"id", "a"}, {"type", "Values"}, {"properties", QStringList{"Telescope.RA", "Observatory.Shutter"}}});
+    layout.addSidebarWidget({{"id", "b"}, {"type", "Numeric"}, {"background", "#102030"}, {"color", "red"}});
+    layout.addWidget({{"id", "c"}, {"type", "Numeric"}});
+    layout.moveSidebarWidget("b", -1);
+    layout.moveSidebarWidget("b", -1); // already at the top
+    QCOMPARE(ids(layout.sidebar()), QStringList({"b", "a"}));
+
+    QSignalSpy sidebar(&layout, &LayoutConfig::sidebarChanged), dashboard(&layout, &LayoutConfig::widgetsChanged);
+    layout.updateWidget("b", {{"label", "B"}, {"color", "not a colour"}});
+    QCOMPARE(sidebar.count(), 1);
+    QCOMPARE(dashboard.count(), 0);
+    QCOMPARE(layout.sidebar().at(0).color, QString("red"));
+
+    QVERIFY(layout.saveToFile(path, error));
+    LayoutConfig loaded;
+    QVERIFY2(loaded.loadFromFile(path, error), qPrintable(error));
+    QCOMPARE(ids(loaded.sidebar()), QStringList({"b", "a"}));
+    QCOMPARE(ids(loaded.widgets()), QStringList({"c"}));
+    QCOMPARE(loaded.sidebar().at(0).background, QString("#102030"));
+    QCOMPARE(loaded.sidebar().at(1).properties, QStringList({"Telescope.RA", "Observatory.Shutter"}));
+
+    // an emptied sidebar stays empty
+    loaded.removeWidget("a");
+    loaded.removeWidget("b");
+    QVERIFY(loaded.saveToFile(path, error));
+    QVERIFY(layout.loadFromFile(path, error));
+    QVERIFY(layout.sidebar().isEmpty());
+    layout.resetSidebar();
+    QCOMPARE(ids(layout.sidebar()), usual);
+
+    layout.addSidebarWidget({{"id", "bad"}, {"type", "Values"}, {"properties", QStringList{"Telescope.Nothing"}}});
+    QVERIFY(!layout.validate(&caps, error));
+    QVERIFY2(error.contains("Telescope.Nothing"), qPrintable(error));
+}
+
+void TestLayout::testLayoutWithoutSidebar()
+{
+    QTemporaryDir dir;
+    QFile file(dir.filePath("layout.yaml"));
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("background_color: transparent\nwidgets:\n  - {type: Numeric, id: mine, x: 5, y: 6}\n");
+    file.close();
+    QString error;
+    LayoutConfig layout;
+    layout.clear();
+    QVERIFY2(layout.loadFromFile(file.fileName(), error), qPrintable(error));
+    QCOMPARE(ids(layout.widgets()), QStringList({"mine"}));
+    QCOMPARE(ids(layout.sidebar()), ids(LayoutConfig().sidebar()));
+    QCOMPARE(layout.backgroundFill(), QString("fill"));
+    QVERIFY(layout.snapToGrid());
+}
+
+void TestLayout::testBackgrounds()
+{
+    QTemporaryDir dir;
+    const QString path = dir.filePath("layout.yaml");
+    QString error;
+    LayoutConfig layout;
+    layout.setBackgroundColor("#123456");
+    layout.setBackgroundColor("nonsense");
+    QCOMPARE(layout.backgroundColor(), QString("#123456"));
+    layout.setSidebarColor("navy");
+    layout.setBackgroundFill("tile");
+    layout.setBackgroundFill("nonsense");
+    layout.setBackgroundSource("backgrounds/sky.png");
+    layout.setSnapToGrid(false);
+    QVERIFY(layout.saveToFile(path, error));
+
+    LayoutConfig loaded;
+    loaded.setModelSearchPaths({dir.path()});
+    QVERIFY(loaded.loadFromFile(path, error));
+    QCOMPARE(loaded.backgroundColor(), QString("#123456"));
+    QCOMPARE(loaded.sidebarColor(), QString("navy"));
+    QCOMPARE(loaded.backgroundFill(), QString("tile"));
+    QVERIFY(!loaded.snapToGrid());
+
+    QVERIFY(QDir(dir.path()).mkdir("backgrounds"));
+    QFile image(dir.filePath("backgrounds/sky.png"));
+    QVERIFY(image.open(QIODevice::WriteOnly));
+    QCOMPARE(loaded.imageUrl(loaded.backgroundSource()), QUrl::fromLocalFile(image.fileName()));
+    QCOMPARE(loaded.imageUrl("file:///a/b.png"), QUrl("file:///a/b.png")); // as typed in older versions
+    QVERIFY(loaded.imageUrl("").isEmpty());
+
+    loaded.setBackgroundColor(""); // back to the usual one
+    QCOMPARE(loaded.backgroundColor(), QString("transparent"));
 }
 
 QTEST_MAIN(TestLayout)

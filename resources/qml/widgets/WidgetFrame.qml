@@ -12,10 +12,15 @@ Rectangle {
     readonly property var reading: source ? source.reading : ({})               // full precision
     readonly property var compactReading: source ? source.compactReading : ({}) // for gauges
     readonly property bool focused: !!source && source.focused
-    readonly property color textColor: app.darkTheme ? "white" : "black"
+    readonly property var settings: source ? source.widgetData : ({})
+    readonly property string background: settings.background || ""
+    readonly property string accent: settings.color || ""   // the user's colour, or ""
+    readonly property color textColor: accent || textOn(color)
+    readonly property color captionColor: Qt.alpha(textColor, 0.7)
+    property bool showsStale: false // true if it shows old values in its own way
 
     radius: 4
-    color: app.darkTheme ? "#2d2d2d" : "white"
+    color: background || (app.darkTheme ? "#2d2d2d" : "white")
     border.color: focused ? focusColor : (app.darkTheme ? "#444" : "#ccc")
-    border.width: focused ? 3 : 1
+    border.width: focused ? 3 : (background === "transparent" ? 0 : 1)
 }

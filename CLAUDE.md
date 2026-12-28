@@ -50,13 +50,15 @@ Three CMake targets: `astroit-shared` (static lib, `src/shared/`, Qt Core/Mqtt +
 - Ready-made observatories are `resources/scenes/*.yaml` (`name`, `description`, and `scene` as in `layout.yaml`), compiled in at `:/scenes`; adding a file is enough to list it in the editor. The dome is `LayoutConfig::setDefaultScene()`.
 - `ValueMappingEngine::mapValue` does linear min/max scaling and binary state mapping.
 - `CapabilityRegistry::reading` decides how a value is shown (text with units, gauge range), for the sidebar and the Dashboard alike; `CircularGauge`, `LevelGauge` and `ShutterStatus` are shared by both. Colours for states are in `states.js`.
-- QML side: `Dashboard.qml` + `widgets/` (Analog/Level/Binary/Numeric/Shutter, based on `WidgetFrame.qml`), `SceneComposer.qml` / `SceneNode.qml` / `SceneGizmo.qml` / `SceneInspector.qml` for the 3D editor (toggled by `app.editorMode`).
+- The sidebar is a second list of the same widgets (`sidebar` in `layout.yaml`; missing means `LayoutConfig::setDefaultSidebar()`, empty means empty). `WidgetLoader.qml` shows a widget and works out its values for both `Sidebar.qml` and `Dashboard.qml`; `WidgetInspector.qml` edits either, with `selectedWidgetId` (in `main.qml`) naming the one selected. Widget ids are unique across both lists.
+- Background images are copied to `<config dir>/backgrounds/` by `Application::importBackground` and found through `LayoutConfig::imageUrl`.
+- QML side: `Dashboard.qml` + `widgets/` (Values/Analog/Level/Binary/Numeric/Shutter, based on `WidgetFrame.qml`), `SceneComposer.qml` / `SceneNode.qml` / `SceneGizmo.qml` / `SceneInspector.qml` for the 3D editor (toggled by `app.editorMode`).
 
 **QML loading:** `Application::setupQml` tries the filesystem first (`<bindir>/../resources/qml/main.qml`, `resources/qml/main.qml`, `../resources/qml/main.qml`) before the compiled-in copy at `qrc:/qt/qml/Astroit/resources/qml/main.qml` (`LayoutConfig::kModelResourceDir`). Scene models such as `Dome.qml` are resolved relative to whichever folder `main.qml` came from, and the layout check looks there too. The first of those is `build/src/resources/qml/`, a copy of `resources/qml/` that `qt_add_qml_module` refreshes on each build, so the GUI keeps loading the old QML until `cmake --build build` has run after an edit. Any **new QML file or model/mesh asset must also be added to `qt_add_qml_module` in `src/main/CMakeLists.txt`** to be in the qrc build. Likewise new shared `.cpp` files must be listed in `src/shared/CMakeLists.txt`.
 
 ## Notes
 
-- `.zencoder/rules/roadmap.md` tracks project phases; remaining open item there is user-configurable panel backgrounds/layouts. Known tech debt: raw `new` in `MqttClient`.
+- `.zencoder/rules/roadmap.md` tracks project phases. Known tech debt: raw `new` in `MqttClient`.
 - `config/logs/` holds log files from earlier runs; it is git-ignored, not source.
 - Qt policy `QTP0004` is deliberately `OLD` (CMake prints a deprecation warning). `NEW` generates `qmldir` files with `prefer :/qt/qml/Astroit/` in `build/src/resources/qml/`, which breaks type lookup (e.g. `ShutterStatus unavailable`) because the QML lives outside `src/main/`, and defeats loading QML from disk. Moving to `NEW` needs the QML moved under the module directory. If you flip it back, delete those generated `qmldir` files from the build dir.
 - In QML, `caps`, `layout`, `valueMappingEngine` and `controllerModel` are top-level context properties, not members of `app`.

@@ -55,6 +55,9 @@ public:
     // Copies a glTF model into the config folder's "models". Returns name and model, for a
     // scene node, or error.
     Q_INVOKABLE QVariantMap importModel(const QUrl& file);
+    // Copies an image into the config folder's "backgrounds", so it doesn't depend on where
+    // the original is kept. Returns source, for LayoutConfig::backgroundSource, or error.
+    Q_INVOKABLE QVariantMap importBackground(const QUrl& file);
 
     QString systemStatus() const;
 

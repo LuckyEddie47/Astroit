@@ -39,7 +39,7 @@ The project was developed in stages (Phases 1-6) as a Qt6/C++ application to mon
 
 ### 4. Graphical Status Panels
 - [x] Design and implement custom QML gauges (circular, level, text).
-- [ ] Create a system for user-configurable panel backgrounds and layouts.
+- [x] Create a system for user-configurable panel backgrounds and layouts.
 
 ## Technical Debt to Watch
 - Raw `new` calls in `MqttClient` (prefer `std::unique_ptr` where appropriate).

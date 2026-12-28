@@ -14,5 +14,6 @@ WidgetFrame {
         anchors.margins: 8
         label: widget.label
         reading: widget.compactReading
+        barColor: widget.accent || "#2196F3"
     }
 }

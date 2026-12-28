@@ -57,7 +57,11 @@ void LayoutConfig::setDefaults()
 {
     m_backgroundSource = "";
     m_backgroundColor = "transparent";
+    m_backgroundFill = "fill";
+    m_sidebarColor = "";
+    m_snapToGrid = true;
     setDefaultWidgets();
+    setDefaultSidebar();
     setDefaultScene();
 }
 
@@ -65,9 +69,9 @@ void LayoutConfig::reset()
 {
     m_replacedScenes.append(m_sceneNodes);
     setDefaults();
-    emit backgroundSourceChanged();
-    emit backgroundColorChanged();
+    emitSettingsChanged();
     emit widgetsChanged();
+    emit sidebarChanged();
     emit sceneNodesChanged();
 }
 
@@ -79,12 +83,92 @@ void LayoutConfig::setBackgroundSource(const QString& source)
     }
 }
 
+// A mistyped colour changes nothing
+static bool usableOrEmpty(const QString& color)
+{
+    return color.isEmpty() || QColor::isValidColorName(color);
+}
+
 void LayoutConfig::setBackgroundColor(const QString& color)
 {
-    if (m_backgroundColor != color) {
-        m_backgroundColor = color;
+    const QString value = color.isEmpty() ? QStringLiteral("transparent") : color;
+    if (m_backgroundColor != value && usableOrEmpty(value)) {
+        m_backgroundColor = value;
         emit backgroundColorChanged();
     }
+}
+
+static const QStringList kBackgroundFills{"fill", "fit", "stretch", "tile", "center"};
+
+void LayoutConfig::setBackgroundFill(const QString& fill)
+{
+    if (m_backgroundFill != fill && kBackgroundFills.contains(fill)) {
+        m_backgroundFill = fill;
+        emit backgroundFillChanged();
+    }
+}
+
+void LayoutConfig::setSidebarColor(const QString& color)
+{
+    if (m_sidebarColor != color && usableOrEmpty(color)) {
+        m_sidebarColor = color;
+        emit sidebarColorChanged();
+    }
+}
+
+void LayoutConfig::setSnapToGrid(bool snap)
+{
+    if (m_snapToGrid != snap) {
+        m_snapToGrid = snap;
+        emit snapToGridChanged();
+    }
+}
+
+void LayoutConfig::emitSettingsChanged()
+{
+    emit backgroundSourceChanged();
+    emit backgroundColorChanged();
+    emit backgroundFillChanged();
+    emit sidebarColorChanged();
+    emit snapToGridChanged();
+}
+
+QUrl LayoutConfig::imageUrl(const QString& source) const
+{
+    if (source.isEmpty()) return {};
+    if (source.contains("://") || source.startsWith("file:") || source.startsWith("qrc:")) return QUrl(source);
+    const QUrl url = modelUrl(source); // looked up in the same folders
+    // a missing file still gets a URL, so that loading it reports the problem
+    return url.isEmpty() ? QUrl::fromLocalFile(source) : url;
+}
+
+void LayoutConfig::setDefaultSidebar()
+{
+    auto widget = [](const char* type, const char* id, const char* label, const char* property) {
+        WidgetConfig w;
+        w.type = type;
+        w.id = id;
+        w.label = label;
+        w.propertyLink = property;
+        return w;
+    };
+    WidgetConfig observatory = widget("Values", "sidebar_observatory", "Observatory", "");
+    observatory.properties = {"Observatory.Azimuth", "Observatory.Shutter"};
+    WidgetConfig telescope = widget("Values", "sidebar_telescope", "Telescope", "");
+    telescope.properties = {"Telescope.Azimuth", "Telescope.Altitude", "Telescope.RA", "Telescope.Dec", "Telescope.PierSide"};
+    WidgetConfig dome = widget("Analog", "sidebar_dome_azimuth", "Dome Azimuth", "Observatory.Azimuth");
+    WidgetConfig mount = widget("Analog", "sidebar_mount_azimuth", "Mount Azimuth", "Telescope.Azimuth");
+    mount.color = "blue";
+    WidgetConfig altitude = widget("Level", "sidebar_altitude", "Altitude", "Telescope.Altitude");
+    for (WidgetConfig* gauge : {&dome, &mount, &altitude}) gauge->background = "transparent";
+    m_sidebar = {observatory, widget("Shutter", "sidebar_shutter", "Shutter Status", "Observatory.Shutter"),
+                 telescope, dome, mount, altitude};
+}
+
+void LayoutConfig::resetSidebar()
+{
+    setDefaultSidebar();
+    emit sidebarChanged();
 }
 
 void LayoutConfig::setDefaultWidgets()
@@ -250,10 +334,10 @@ static void emitMapping(YAML::Emitter& out, const MappingDefinition& m) {
     out << YAML::EndMap;
 }
 
-QVariantList LayoutConfig::widgetsVariant() const
+static QVariantList toVariant(const QList<WidgetConfig>& widgets)
 {
     QVariantList list;
-    for (const auto& w : m_widgets) {
+    for (const auto& w : widgets) {
         QVariantMap map;
         map["type"] = w.type;
         map["id"] = w.id;
@@ -265,6 +349,9 @@ QVariantList LayoutConfig::widgetsVariant() const
         if (!qIsNaN(w.min)) map["min"] = w.min;
         if (!qIsNaN(w.max)) map["max"] = w.max;
         map["property"] = w.propertyLink;
+        map["properties"] = w.properties;
+        map["background"] = w.background;
+        map["color"] = w.color;
         
         QVariantMap mapping;
         mapping["type"] = w.mapping.type;
@@ -279,6 +366,9 @@ QVariantList LayoutConfig::widgetsVariant() const
     }
     return list;
 }
+
+QVariantList LayoutConfig::widgetsVariant() const { return toVariant(m_widgets); }
+QVariantList LayoutConfig::sidebarVariant() const { return toVariant(m_sidebar); }
 
 QVariantList LayoutConfig::sceneNodesVariant() const
 {
@@ -332,6 +422,9 @@ static void applyWidgetConfig(WidgetConfig& w, const QVariantMap& config)
     if (config.contains("min")) w.min = number(config["min"]);
     if (config.contains("max")) w.max = number(config["max"]);
     if (config.contains("property")) w.propertyLink = config["property"].toString();
+    if (config.contains("properties")) w.properties = config["properties"].toStringList();
+    if (config.contains("background") && usableOrEmpty(config["background"].toString())) w.background = config["background"].toString();
+    if (config.contains("color") && usableOrEmpty(config["color"].toString())) w.color = config["color"].toString();
 
     if (config.contains("mapping")) {
         const QVariantMap m = config["mapping"].toMap();
@@ -344,35 +437,70 @@ static void applyWidgetConfig(WidgetConfig& w, const QVariantMap& config)
     }
 }
 
-void LayoutConfig::addWidget(const QVariantMap& config)
+static WidgetConfig newWidget(const QVariantMap& config)
 {
     WidgetConfig w;
     w.id = config["id"].toString();
     applyWidgetConfig(w, config);
-    m_widgets.append(w);
+    return w;
+}
+
+void LayoutConfig::addWidget(const QVariantMap& config)
+{
+    m_widgets.append(newWidget(config));
     emit widgetsChanged();
+}
+
+void LayoutConfig::addSidebarWidget(const QVariantMap& config)
+{
+    m_sidebar.append(newWidget(config));
+    emit sidebarChanged();
+}
+
+void LayoutConfig::moveSidebarWidget(const QString& id, int step)
+{
+    for (int i = 0; i < m_sidebar.size(); ++i) {
+        if (m_sidebar[i].id != id) continue;
+        const int to = qBound(0, i + step, int(m_sidebar.size()) - 1);
+        if (to != i) {
+            m_sidebar.move(i, to);
+            emit sidebarChanged();
+        }
+        return;
+    }
+}
+
+WidgetConfig* LayoutConfig::findWidget(const QString& id, bool& inSidebar)
+{
+    for (QList<WidgetConfig>* list : {&m_widgets, &m_sidebar}) {
+        for (WidgetConfig& widget : *list) {
+            if (widget.id != id) continue;
+            inSidebar = list == &m_sidebar;
+            return &widget;
+        }
+    }
+    return nullptr;
 }
 
 void LayoutConfig::removeWidget(const QString& id)
 {
-    for (int i = 0; i < m_widgets.size(); ++i) {
-        if (m_widgets[i].id == id) {
-            m_widgets.removeAt(i);
-            emit widgetsChanged();
-            return;
-        }
-    }
+    bool inSidebar = false;
+    WidgetConfig* widget = findWidget(id, inSidebar);
+    if (!widget) return;
+    QList<WidgetConfig>& list = inSidebar ? m_sidebar : m_widgets;
+    list.removeAt(widget - list.data());
+    if (inSidebar) emit sidebarChanged();
+    else emit widgetsChanged();
 }
 
 void LayoutConfig::updateWidget(const QString& id, const QVariantMap& config)
 {
-    for (auto& widget : m_widgets) {
-        if (widget.id == id) {
-            applyWidgetConfig(widget, config);
-            emit widgetsChanged();
-            return;
-        }
-    }
+    bool inSidebar = false;
+    WidgetConfig* widget = findWidget(id, inSidebar);
+    if (!widget) return;
+    applyWidgetConfig(*widget, config);
+    if (inSidebar) emit sidebarChanged();
+    else emit widgetsChanged();
 }
 
 void LayoutConfig::addSceneNode(const QVariantMap& config)
@@ -525,9 +653,35 @@ void LayoutConfig::undoLoadScene()
 void LayoutConfig::clear()
 {
     m_widgets.clear();
+    m_sidebar.clear();
     m_sceneNodes.clear();
     emit widgetsChanged();
+    emit sidebarChanged();
     emit sceneNodesChanged();
+}
+
+static QList<WidgetConfig> parseWidgets(const YAML::Node& list)
+{
+    QList<WidgetConfig> widgets;
+    for (const auto& wNode : list) {
+        WidgetConfig w;
+        if (wNode["type"]) w.type = QString::fromStdString(wNode["type"].as<std::string>());
+        if (wNode["id"]) w.id = QString::fromStdString(wNode["id"].as<std::string>());
+        if (wNode["label"]) w.label = QString::fromStdString(wNode["label"].as<std::string>());
+        if (wNode["x"]) w.x = wNode["x"].as<double>();
+        if (wNode["y"]) w.y = wNode["y"].as<double>();
+        if (wNode["width"]) w.width = wNode["width"].as<double>();
+        if (wNode["height"]) w.height = wNode["height"].as<double>();
+        if (wNode["min"]) w.min = wNode["min"].as<double>();
+        if (wNode["max"]) w.max = wNode["max"].as<double>();
+        if (wNode["property"]) w.propertyLink = QString::fromStdString(wNode["property"].as<std::string>());
+        for (const auto& property : wNode["properties"]) w.properties << QString::fromStdString(property.as<std::string>());
+        if (wNode["background"]) w.background = usableColor(QString::fromStdString(wNode["background"].as<std::string>()));
+        if (wNode["color"]) w.color = usableColor(QString::fromStdString(wNode["color"].as<std::string>()));
+        w.mapping = parseMapping(wNode["mapping"]);
+        widgets.append(w);
+    }
+    return widgets;
 }
 
 bool LayoutConfig::loadFromFile(const QString& filePath, QString& errorMessage)
@@ -538,32 +692,25 @@ bool LayoutConfig::loadFromFile(const QString& filePath, QString& errorMessage)
         if (config["background_source"]) m_backgroundSource = QString::fromStdString(config["background_source"].as<std::string>());
         else m_backgroundSource = "";
 
-        if (config["background_color"]) m_backgroundColor = QString::fromStdString(config["background_color"].as<std::string>());
-        else m_backgroundColor = "transparent";
-
-        emit backgroundSourceChanged();
-        emit backgroundColorChanged();
+        const QString color = config["background_color"] ? usableColor(QString::fromStdString(config["background_color"].as<std::string>())) : QString();
+        m_backgroundColor = color.isEmpty() ? QStringLiteral("transparent") : color;
+        m_backgroundFill = QString::fromStdString(config["background_fill"].as<std::string>("fill"));
+        if (!kBackgroundFills.contains(m_backgroundFill)) m_backgroundFill = "fill";
+        m_sidebarColor = usableColor(QString::fromStdString(config["sidebar_color"].as<std::string>("")));
+        m_snapToGrid = config["snap_to_grid"].as<bool>(true);
+        emitSettingsChanged();
 
         m_widgets.clear();
         if (config["widgets"] && config["widgets"].IsSequence() && config["widgets"].size() > 0) {
-            for (const auto& wNode : config["widgets"]) {
-                WidgetConfig w;
-                if (wNode["type"]) w.type = QString::fromStdString(wNode["type"].as<std::string>());
-                if (wNode["id"]) w.id = QString::fromStdString(wNode["id"].as<std::string>());
-                if (wNode["label"]) w.label = QString::fromStdString(wNode["label"].as<std::string>());
-                if (wNode["x"]) w.x = wNode["x"].as<double>();
-                if (wNode["y"]) w.y = wNode["y"].as<double>();
-                if (wNode["width"]) w.width = wNode["width"].as<double>();
-                if (wNode["height"]) w.height = wNode["height"].as<double>();
-                if (wNode["min"]) w.min = wNode["min"].as<double>();
-                if (wNode["max"]) w.max = wNode["max"].as<double>();
-                if (wNode["property"]) w.propertyLink = QString::fromStdString(wNode["property"].as<std::string>());
-                w.mapping = parseMapping(wNode["mapping"]);
-                m_widgets.append(w);
-            }
+            m_widgets = parseWidgets(config["widgets"]);
         } else {
             setDefaultWidgets();
         }
+        // Missing in layouts from before the sidebar could be changed; an empty one is the user's choice
+        if (config["sidebar"]) m_sidebar = parseWidgets(config["sidebar"]);
+        else setDefaultSidebar();
+        emit widgetsChanged();
+        emit sidebarChanged();
         
         m_sceneNodes.clear();
         if (config["scene"] && config["scene"].IsSequence() && config["scene"].size() > 0) {
@@ -580,6 +727,34 @@ bool LayoutConfig::loadFromFile(const QString& filePath, QString& errorMessage)
     }
 }
 
+static void emitWidgets(YAML::Emitter& out, const char* key, const QList<WidgetConfig>& widgets)
+{
+    out << YAML::Key << key << YAML::Value << YAML::BeginSeq;
+    for (const auto& w : widgets) {
+        out << YAML::BeginMap;
+        out << YAML::Key << "type" << YAML::Value << w.type.toStdString();
+        out << YAML::Key << "id" << YAML::Value << w.id.toStdString();
+        out << YAML::Key << "label" << YAML::Value << w.label.toStdString();
+        if (w.x != 0) out << YAML::Key << "x" << YAML::Value << w.x;
+        if (w.y != 0) out << YAML::Key << "y" << YAML::Value << w.y;
+        if (w.width > 0) out << YAML::Key << "width" << YAML::Value << w.width;
+        if (w.height > 0) out << YAML::Key << "height" << YAML::Value << w.height;
+        if (!qIsNaN(w.min)) out << YAML::Key << "min" << YAML::Value << w.min;
+        if (!qIsNaN(w.max)) out << YAML::Key << "max" << YAML::Value << w.max;
+        out << YAML::Key << "property" << YAML::Value << w.propertyLink.toStdString();
+        if (!w.properties.isEmpty()) {
+            out << YAML::Key << "properties" << YAML::Value << YAML::Flow << YAML::BeginSeq;
+            for (const QString& property : w.properties) out << property.toStdString();
+            out << YAML::EndSeq;
+        }
+        if (!w.background.isEmpty()) out << YAML::Key << "background" << YAML::Value << YAML::DoubleQuoted << w.background.toStdString();
+        if (!w.color.isEmpty()) out << YAML::Key << "color" << YAML::Value << YAML::DoubleQuoted << w.color.toStdString();
+        emitMapping(out, w.mapping);
+        out << YAML::EndMap;
+    }
+    out << YAML::EndSeq;
+}
+
 bool LayoutConfig::saveToFile(const QString& filePath, QString& errorMessage)
 {
     try {
@@ -590,23 +765,12 @@ bool LayoutConfig::saveToFile(const QString& filePath, QString& errorMessage)
         out << YAML::Key << "background_source" << YAML::Value << m_backgroundSource.toStdString();
         out << YAML::Key << "background_color" << YAML::Value << m_backgroundColor.toStdString();
 
-        out << YAML::Key << "widgets" << YAML::Value << YAML::BeginSeq;
-        for (const auto& w : m_widgets) {
-            out << YAML::BeginMap;
-            out << YAML::Key << "type" << YAML::Value << w.type.toStdString();
-            out << YAML::Key << "id" << YAML::Value << w.id.toStdString();
-            out << YAML::Key << "label" << YAML::Value << w.label.toStdString();
-            out << YAML::Key << "x" << YAML::Value << w.x;
-            out << YAML::Key << "y" << YAML::Value << w.y;
-            if (w.width > 0) out << YAML::Key << "width" << YAML::Value << w.width;
-            if (w.height > 0) out << YAML::Key << "height" << YAML::Value << w.height;
-            if (!qIsNaN(w.min)) out << YAML::Key << "min" << YAML::Value << w.min;
-            if (!qIsNaN(w.max)) out << YAML::Key << "max" << YAML::Value << w.max;
-            out << YAML::Key << "property" << YAML::Value << w.propertyLink.toStdString();
-            emitMapping(out, w.mapping);
-            out << YAML::EndMap;
-        }
-        out << YAML::EndSeq;
+        if (m_backgroundFill != "fill") out << YAML::Key << "background_fill" << YAML::Value << m_backgroundFill.toStdString();
+        if (!m_sidebarColor.isEmpty()) out << YAML::Key << "sidebar_color" << YAML::Value << YAML::DoubleQuoted << m_sidebarColor.toStdString();
+        if (!m_snapToGrid) out << YAML::Key << "snap_to_grid" << YAML::Value << false;
+
+        emitWidgets(out, "widgets", m_widgets);
+        emitWidgets(out, "sidebar", m_sidebar);
         
         out << YAML::Key << "scene" << YAML::Value << YAML::BeginSeq;
         for (const auto& s : m_sceneNodes) {
@@ -671,14 +835,16 @@ bool LayoutConfig::validate(const CapabilityRegistry* caps, QString& errorMessag
 
     // Check for duplicate widget IDs and valid properties
     QSet<QString> widgetIds;
-    for (const auto& w : m_widgets) {
+    for (const auto& w : m_widgets + m_sidebar) {
         if (widgetIds.contains(w.id)) {
             return fail(QString("Duplicate widget ID: %1").arg(w.id));
         }
         widgetIds.insert(w.id);
 
-        if (caps && !w.propertyLink.isEmpty() && !validProps.contains(w.propertyLink)) {
-            return fail(QString("Widget '%1' references non-existent property: %2").arg(w.id, w.propertyLink));
+        for (const QString& link : w.properties + QStringList{w.propertyLink}) {
+            if (caps && !link.isEmpty() && !validProps.contains(link)) {
+                return fail(QString("Widget '%1' references non-existent property: %2").arg(w.id, link));
+            }
         }
     }
 
