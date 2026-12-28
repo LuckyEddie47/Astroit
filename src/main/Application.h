@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ed Lee
+// SPDX-License-Identifier: GPL-3.0-only
+
 #ifndef APPLICATION_H
 #define APPLICATION_H
 
@@ -18,6 +21,8 @@ class Application : public QObject
     Q_OBJECT
     Q_PROPERTY(QString systemStatus READ systemStatus NOTIFY systemStatusChanged)
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
+    // the theme setting resolved to dark or light: "System" follows the desktop's colour scheme
+    Q_PROPERTY(bool darkTheme READ darkTheme NOTIFY themeChanged)
     Q_PROPERTY(bool showGauges READ showGauges WRITE setShowGauges NOTIFY showGaugesChanged)
     Q_PROPERTY(bool show3DView READ show3DView WRITE setShow3DView NOTIFY show3DViewChanged)
     Q_PROPERTY(bool showDashboard READ showDashboard WRITE setShowDashboard NOTIFY showDashboardChanged)
@@ -47,6 +52,7 @@ public:
 
     QString theme() const { return m_config.gui().theme; }
     void setTheme(const QString& theme);
+    bool darkTheme() const;
 
     bool showGauges() const { return m_config.gui().showGauges; }
     void setShowGauges(bool show);

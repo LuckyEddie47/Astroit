@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ed Lee
+// SPDX-License-Identifier: GPL-3.0-only
+
 #ifndef CONTROLLERLISTMODEL_H
 #define CONTROLLERLISTMODEL_H
 

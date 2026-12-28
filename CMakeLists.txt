@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ed Lee
+# SPDX-License-Identifier: GPL-3.0-only
+
 cmake_minimum_required(VERSION 3.28)
 
 project(ObservatoryMonitor VERSION 0.1.0 LANGUAGES CXX)

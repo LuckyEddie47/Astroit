@@ -44,3 +44,6 @@ config/logs/
 
 # Latency test output
 tools/latency/out/
+
+# Packaging output
+dist/

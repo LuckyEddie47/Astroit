@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ed Lee
+// SPDX-License-Identifier: GPL-3.0-only
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -5,7 +8,7 @@ import QtQuick.Layouts
 Rectangle {
     id: inspectorRoot
     width: 250
-    color: app.theme === "Dark" ? "#2d2d2d" : "white"
+    color: app.darkTheme ? "#2d2d2d" : "white"
     border.color: "#444"
     
     property var selectedNode: null

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ed Lee
+# SPDX-License-Identifier: GPL-3.0-only
+
 # Main application executable
 qt_add_executable(observatory-monitor
     main.cpp
@@ -45,7 +48,28 @@ target_link_libraries(observatory-monitor PRIVATE
     Qt6::Quick3D
 )
 
-# Install
-install(TARGETS observatory-monitor
-    RUNTIME DESTINATION bin
+target_compile_definitions(observatory-monitor PRIVATE
+    OBSERVATORY_MONITOR_VERSION="${PROJECT_VERSION}"
 )
+
+# Install
+include(GNUInstallDirs)
+install(TARGETS observatory-monitor
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    COMPONENT monitor
+)
+
+if(UNIX AND NOT APPLE)
+    # desktop integration, also used by tools/appimage/build-appimage.sh
+    set(PACKAGING_DIR ${PROJECT_SOURCE_DIR}/packaging/linux)
+    install(FILES ${PACKAGING_DIR}/observatory-monitor.desktop
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/applications COMPONENT monitor)
+    # observatory-monitor.png is rendered from observatory-monitor.svg (rsvg-convert -w 256 -h 256);
+    # only the PNG is installed, as appimagetool needs a PNG for the AppImage's own icon
+    install(FILES ${PACKAGING_DIR}/observatory-monitor.png
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps COMPONENT monitor)
+    install(FILES ${PROJECT_SOURCE_DIR}/config/config.yaml.example
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/observatory-monitor COMPONENT monitor)
+    install(FILES ${PROJECT_SOURCE_DIR}/LICENSE
+        DESTINATION ${CMAKE_INSTALL_DOCDIR} COMPONENT monitor)
+endif()

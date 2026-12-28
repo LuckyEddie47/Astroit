@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ed Lee
+// SPDX-License-Identifier: GPL-3.0-only
+
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
@@ -56,7 +59,6 @@ Rectangle {
             Label {
                 text: root.status
                 font.pixelSize: 16
-                color: "#333333"
             }
         }
     }

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ed Lee
+# SPDX-License-Identifier: GPL-3.0-only
+
 """Publish read-only query commands to both controllers over MQTT at a fixed rate.
 
 Usage: python3 loadgen.py RATE_PER_SECOND DURATION_SECONDS USERNAME PASSWORD

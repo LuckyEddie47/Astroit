@@ -15,3 +15,29 @@ Cross-platform Qt6/C++ application for monitoring astronomical observatory equip
 - **Main application**: Observatory monitoring GUI
 - **Simulator**: Mock MQTT client for testing
 - **Shared library**: Common utilities
+
+## Linux AppImage
+
+```bash
+tools/appimage/build-appimage.sh
+```
+
+This makes a Release build in `build-appimage/` and writes
+`dist/Observatory_Monitor-<version>-x86_64.AppImage`. On the first run it downloads
+[linuxdeploy](https://github.com/linuxdeploy/linuxdeploy) and its Qt plugin into
+`build-appimage/tools/`. Qt, QtMqtt, yaml-cpp and the QML imports are bundled. Set
+`QT_DIR` if the Qt SDK isn't at `~/Qt/6.10.3/gcc_64`.
+
+The AppImage runs on distributions whose glibc is at least as new as the build machine's.
+It reads its settings from `~/.config/observatory-monitor/`, as a normal build does. An
+example config is inside the image at `usr/share/observatory-monitor/config.yaml.example`,
+and in this repository at `config/config.yaml.example`. The simulator is not included.
+
+## License
+
+Copyright © 2026 Ed Lee. Observatory Monitor is free software, released under the
+[GNU General Public License v3.0 only](LICENSE) (`GPL-3.0-only`). Every source file carries
+an SPDX header saying so.
+
+It uses Qt, whose QtMqtt and Qt Quick 3D modules are available only under the GPLv3 or a
+commercial Qt licence. It also uses yaml-cpp, under the MIT licence.

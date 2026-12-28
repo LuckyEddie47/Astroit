@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ed Lee
+// SPDX-License-Identifier: GPL-3.0-only
+
 #include "ControllerProxy.h"
 #include <QRegularExpression>
 

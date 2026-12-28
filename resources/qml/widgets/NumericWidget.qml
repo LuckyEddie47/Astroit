@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ed Lee
+// SPDX-License-Identifier: GPL-3.0-only
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -7,8 +10,8 @@ Rectangle {
     width: 120
     height: 80
     radius: 4
-    color: app.theme === "Dark" ? "#2d2d2d" : "white"
-    border.color: isSelected ? "blue" : (app.theme === "Dark" ? "#444" : "#ccc")
+    color: app.darkTheme ? "#2d2d2d" : "white"
+    border.color: isSelected ? "blue" : (app.darkTheme ? "#444" : "#ccc")
     border.width: isSelected ? 2 : 1
     
     property string label: "Value"
@@ -25,7 +28,7 @@ Rectangle {
         Label {
             text: widgetRoot.label
             font.pixelSize: 12
-            color: app.theme === "Dark" ? "#aaa" : "#666"
+            color: app.darkTheme ? "#aaa" : "#666"
             Layout.fillWidth: true
             elide: Text.ElideRight
         }
@@ -34,7 +37,7 @@ Rectangle {
             text: widgetRoot.value !== undefined ? widgetRoot.value : "---"
             font.pixelSize: 24
             font.bold: true
-            color: app.theme === "Dark" ? "white" : "black"
+            color: app.darkTheme ? "white" : "black"
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
         }

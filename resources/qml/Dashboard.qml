@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ed Lee
+// SPDX-License-Identifier: GPL-3.0-only
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -9,7 +12,7 @@ Item {
     
     Rectangle {
         anchors.fill: parent
-        color: layout && layout.backgroundColor !== undefined && layout.backgroundColor !== "transparent" ? layout.backgroundColor : (app.theme === "Dark" ? "#1a1a1a" : "#f5f5f5")
+        color: layout && layout.backgroundColor !== undefined && layout.backgroundColor !== "transparent" ? layout.backgroundColor : (app.darkTheme ? "#1a1a1a" : "#f5f5f5")
         
         Image {
             anchors.fill: parent
@@ -25,7 +28,7 @@ Item {
             opacity: 0.1
             onPaint: {
                 var ctx = getContext("2d");
-                ctx.strokeStyle = app.theme === "Dark" ? "white" : "black";
+                ctx.strokeStyle = app.darkTheme ? "white" : "black";
                 ctx.lineWidth = 1;
                 ctx.beginPath();
                 for (var x = 0; x < width; x += 20) {
@@ -137,7 +140,7 @@ Item {
         anchors.bottom: parent.bottom
         width: 250
         visible: app.editorMode
-        color: app.theme === "Dark" ? "#2d2d2d" : "white"
+        color: app.darkTheme ? "#2d2d2d" : "white"
         border.color: "#444"
         
         ColumnLayout {

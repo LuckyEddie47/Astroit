@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ed Lee
+# SPDX-License-Identifier: GPL-3.0-only
+
 """Summarise results.csv: per condition and controller, round-trip statistics in ms."""
 import csv
 import statistics as st

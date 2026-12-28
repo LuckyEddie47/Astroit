@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ed Lee
+// SPDX-License-Identifier: GPL-3.0-only
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -9,6 +12,31 @@ ApplicationWindow {
     height: 768
     visible: true
     title: qsTr("Observatory Monitor")
+
+    // Controls (header, footer, labels, buttons, fields) take their colours from this palette,
+    // so they match app.darkTheme rather than whatever palette the platform supplies
+    function themed(dark, light) { return app.darkTheme ? dark : light }
+    palette.window: themed("#222222", "#f0f0f0")
+    palette.windowText: themed("#eeeeee", "#000000")
+    palette.base: themed("#2d2d2d", "#ffffff")
+    palette.alternateBase: themed("#333333", "#f5f5f5")
+    palette.text: themed("#eeeeee", "#000000")
+    palette.button: themed("#3a3a3a", "#e8e8e8")
+    palette.buttonText: themed("#eeeeee", "#000000")
+    palette.brightText: themed("#ffffff", "#ffffff")
+    palette.light: themed("#4a4a4a", "#ffffff")
+    palette.midlight: themed("#444444", "#e3e3e3")
+    palette.mid: themed("#555555", "#b8b8b8")
+    palette.dark: themed("#1a1a1a", "#9f9f9f")
+    palette.shadow: themed("#000000", "#767676")
+    palette.highlight: themed("#2a82da", "#308cc6")
+    palette.highlightedText: "#ffffff"
+    palette.placeholderText: themed("#888888", "#777777")
+    palette.toolTipBase: themed("#333333", "#ffffdc")
+    palette.toolTipText: themed("#eeeeee", "#000000")
+    palette.disabled.windowText: themed("#777777", "#9a9a9a")
+    palette.disabled.text: themed("#777777", "#9a9a9a")
+    palette.disabled.buttonText: themed("#777777", "#9a9a9a")
 
     property var observatoryController: app.getController("Observatory")
     property var telescopeController: app.getController("Telescope")
@@ -396,7 +424,7 @@ ApplicationWindow {
         Rectangle {
             Layout.fillHeight: true
             Layout.preferredWidth: app.sidebarWidth
-            color: app.theme === "Dark" ? "#222222" : "#f0f0f0"
+            color: app.darkTheme ? "#222222" : "#f0f0f0"
             visible: true // Could add a toggle for this too
 
             ScrollView {
@@ -413,7 +441,7 @@ ApplicationWindow {
                         text: qsTr("Controllers")
                         font.pixelSize: 18
                         font.bold: true
-                        color: app.theme === "Dark" ? "white" : "black"
+                        color: app.darkTheme ? "white" : "black"
                     }
 
                     ListView {
@@ -426,7 +454,7 @@ ApplicationWindow {
                         delegate: ItemDelegate {
                             width: parent.width
                             background: Rectangle {
-                                color: app.theme === "Dark" ? "#333333" : "#e0e0e0"
+                                color: app.darkTheme ? "#333333" : "#e0e0e0"
                                 visible: highlighted || hovered
                             }
                             contentItem: RowLayout {
@@ -435,7 +463,7 @@ ApplicationWindow {
                                     Label {
                                         text: name
                                         font.bold: true
-                                        color: app.theme === "Dark" ? "white" : "black"
+                                        color: app.darkTheme ? "white" : "black"
                                     }
                                 }
                                 Item {
@@ -462,7 +490,7 @@ ApplicationWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: observatoryColumn.implicitHeight + 20
-                        color: app.theme === "Dark" ? "#333333" : "white"
+                        color: app.darkTheme ? "#333333" : "white"
                         radius: 5
                         border.color: "#cccccc"
                         visible: observatoryController !== null
@@ -475,7 +503,7 @@ ApplicationWindow {
                             Label {
                                 text: observatoryController ? observatoryController.name : ""
                                 font.bold: true
-                                color: app.theme === "Dark" ? "white" : "black"
+                                color: app.darkTheme ? "white" : "black"
                             }
 
                             Label {
@@ -490,53 +518,53 @@ ApplicationWindow {
                                 opacity: observatoryController && observatoryController.stale ? staleOpacity : 1.0
                                 Label {
                                     text: "Azimuth:"
-                                    color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
+                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
                                 }
                                 Label {
                                     text: shown(observatoryController, [":DZ#", ":GZ#"], observatoryController ? observatoryController.azimuth.toFixed(2) + "°" : "")
-                                    color: app.theme === "Dark" ? "white" : "black"
+                                    color: app.darkTheme ? "white" : "black"
                                 }
 
                                 Label {
                                     text: "Altitude:"
-                                    color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
+                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
                                     visible: received(observatoryController, [":GA#"])
                                 }
                                 Label {
                                     text: shown(observatoryController, [":GA#"], observatoryController ? observatoryController.altitude.toFixed(2) + "°" : "")
                                     visible: received(observatoryController, [":GA#"])
-                                    color: app.theme === "Dark" ? "white" : "black"
+                                    color: app.darkTheme ? "white" : "black"
                                 }
 
                                 Label {
                                     text: "RA:"
-                                    color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
+                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
                                     visible: received(observatoryController, [":GR#"])
                                 }
                                 Label {
                                     text: shown(observatoryController, [":GR#"], observatoryController ? observatoryController.ra.toFixed(3) : "")
                                     visible: received(observatoryController, [":GR#"])
-                                    color: app.theme === "Dark" ? "white" : "black"
+                                    color: app.darkTheme ? "white" : "black"
                                 }
 
                                 Label {
                                     text: "Dec:"
-                                    color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
+                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
                                     visible: received(observatoryController, [":GD#"])
                                 }
                                 Label {
                                     text: shown(observatoryController, [":GD#"], observatoryController ? observatoryController.dec.toFixed(3) : "")
                                     visible: received(observatoryController, [":GD#"])
-                                    color: app.theme === "Dark" ? "white" : "black"
+                                    color: app.darkTheme ? "white" : "black"
                                 }
 
                                 Label {
                                     text: "Shutter:"
-                                    color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
+                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
                                 }
                                 Label {
                                     text: shown(observatoryController, [":RS#"], observatoryController ? observatoryController.shutterStatus : "")
-                                    color: observatoryController && observatoryController.shutterStatus === "Error" ? "red" : (app.theme === "Dark" ? "white" : "black")
+                                    color: observatoryController && observatoryController.shutterStatus === "Error" ? "red" : (app.darkTheme ? "white" : "black")
                                     font.bold: true
                                 }
                             }
@@ -548,14 +576,14 @@ ApplicationWindow {
                         status: observatoryController ? observatoryController.shutterStatus : "Unknown"
                         visible: observatoryController !== null
                         opacity: observatoryController && observatoryController.stale ? staleOpacity : 1.0
-                        color: app.theme === "Dark" ? "#333333" : "white"
+                        color: app.darkTheme ? "#333333" : "white"
                     }
 
                     // Telescope Data display
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: telescopeColumn.implicitHeight + 20
-                        color: app.theme === "Dark" ? "#333333" : "white"
+                        color: app.darkTheme ? "#333333" : "white"
                         radius: 5
                         border.color: "#cccccc"
                         visible: telescopeController !== null
@@ -568,7 +596,7 @@ ApplicationWindow {
                             Label {
                                 text: telescopeController ? telescopeController.name : ""
                                 font.bold: true
-                                color: app.theme === "Dark" ? "white" : "black"
+                                color: app.darkTheme ? "white" : "black"
                             }
 
                             Label {
@@ -583,47 +611,47 @@ ApplicationWindow {
                                 opacity: telescopeController && telescopeController.stale ? staleOpacity : 1.0
                                 Label {
                                     text: "Azimuth:"
-                                    color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
+                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
                                 }
                                 Label {
                                     text: shown(telescopeController, [":DZ#", ":GZ#"], telescopeController ? telescopeController.azimuth.toFixed(2) + "°" : "")
-                                    color: app.theme === "Dark" ? "white" : "black"
+                                    color: app.darkTheme ? "white" : "black"
                                 }
 
                                 Label {
                                     text: "Altitude:"
-                                    color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
+                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
                                 }
                                 Label {
                                     text: shown(telescopeController, [":GA#"], telescopeController ? telescopeController.altitude.toFixed(2) + "°" : "")
-                                    color: app.theme === "Dark" ? "white" : "black"
+                                    color: app.darkTheme ? "white" : "black"
                                 }
 
                                 Label {
                                     text: "RA:"
-                                    color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
+                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
                                 }
                                 Label {
                                     text: shown(telescopeController, [":GR#"], telescopeController ? telescopeController.ra.toFixed(3) : "")
-                                    color: app.theme === "Dark" ? "white" : "black"
+                                    color: app.darkTheme ? "white" : "black"
                                 }
 
                                 Label {
                                     text: "Dec:"
-                                    color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
+                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
                                 }
                                 Label {
                                     text: shown(telescopeController, [":GD#"], telescopeController ? telescopeController.dec.toFixed(3) : "")
-                                    color: app.theme === "Dark" ? "white" : "black"
+                                    color: app.darkTheme ? "white" : "black"
                                 }
 
                                 Label {
                                     text: "Side of Pier:"
-                                    color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
+                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
                                 }
                                 Label {
                                     text: shown(telescopeController, [":Gm#"], telescopeController ? telescopeController.sideOfPier : "")
-                                    color: app.theme === "Dark" ? "white" : "black"
+                                    color: app.darkTheme ? "white" : "black"
                                 }
                             }
                         }
@@ -639,7 +667,7 @@ ApplicationWindow {
                             font.pixelSize: 18
                             font.bold: true
                             Layout.topMargin: 10
-                            color: app.theme === "Dark" ? "white" : "black"
+                            color: app.darkTheme ? "white" : "black"
                         }
 
                         CircularGauge {
@@ -690,7 +718,7 @@ ApplicationWindow {
                 visible: app.show3DView && !app.showDashboard
 
             environment: SceneEnvironment {
-                clearColor: app.theme === "Dark" ? "#111111" : "#eeeeee"
+                clearColor: app.darkTheme ? "#111111" : "#eeeeee"
                 backgroundMode: SceneEnvironment.Color
             }
 
@@ -890,7 +918,7 @@ ApplicationWindow {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         visible: app.editorMode && !app.showDashboard
-        color: app.theme === "Dark" ? "#222222" : "#f0f0f0"
+        color: app.darkTheme ? "#222222" : "#f0f0f0"
         border.color: "#444"
         z: 10 // Ensure it's above the 3D view
         

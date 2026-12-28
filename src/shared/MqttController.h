@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ed Lee
+// SPDX-License-Identifier: GPL-3.0-only
+
 #ifndef MQTTCONTROLLER_H
 #define MQTTCONTROLLER_H
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ed Lee
+// SPDX-License-Identifier: GPL-3.0-only
+
 #include "Application.h"
 #include "Logger.h"
 #include <QStandardPaths>
@@ -5,6 +8,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QTimer>
+#include <QStyleHints>
 #include <QQmlContext>
 #include <QtQml>
 #include <iostream>
@@ -45,7 +49,13 @@ Application::Application(int& argc, char** argv)
     , m_controllerListModel(nullptr)
 {
     QCoreApplication::setApplicationName("observatory-monitor");
-    QCoreApplication::setApplicationVersion("0.1.0");
+    QCoreApplication::setApplicationVersion(OBSERVATORY_MONITOR_VERSION);
+    // matches packaging/linux/observatory-monitor.desktop, so Wayland shells find the icon
+    QGuiApplication::setDesktopFileName("observatory-monitor");
+    // darkTheme follows the desktop while the theme is "System"
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this] {
+        if (theme() == "System") emit themeChanged();
+    });
 }
 
 Application::~Application()
@@ -105,6 +115,14 @@ void Application::setTheme(const QString& theme)
         m_config.setGui(gui);
         emit themeChanged();
     }
+}
+
+bool Application::darkTheme() const
+{
+    const QString t = theme();
+    if (t == "Light") return false;
+    if (t == "System") return QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
+    return true;   // "Dark", the default
 }
 
 void Application::setShowGauges(bool show)

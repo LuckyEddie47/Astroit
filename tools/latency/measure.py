@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ed Lee
+# SPDX-License-Identifier: GPL-3.0-only
+
 """Time read-only query round trips on both controllers' port 9999 at once.
 
 Usage: python3 measure.py LABEL [N] [GAP_SECONDS]

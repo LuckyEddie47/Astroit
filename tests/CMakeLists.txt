@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ed Lee
+# SPDX-License-Identifier: GPL-3.0-only
+
 # Unit tests using Qt Test framework
 
 find_package(Qt6 REQUIRED COMPONENTS Test)

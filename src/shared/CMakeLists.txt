@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ed Lee
+# SPDX-License-Identifier: GPL-3.0-only
+
 # Shared library - common code used by both main app and simulator
 
 add_library(observatory-shared STATIC

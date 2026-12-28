@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Ed Lee
+// SPDX-License-Identifier: GPL-3.0-only
+
 #ifndef LAYOUTCONFIG_H
 #define LAYOUTCONFIG_H
 

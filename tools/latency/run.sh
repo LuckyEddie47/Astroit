@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 Ed Lee
+# SPDX-License-Identifier: GPL-3.0-only
 # Runs the automatic latency conditions in order: idle, monitor polling, 10/25/50 MQTT
 # commands per second, idle again. See README.md.
 # Usage: tools/latency/run.sh MQTT_USER MQTT_PASSWORD [OUT_DIR]
