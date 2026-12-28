@@ -38,7 +38,7 @@ Three CMake targets: `astroit-shared` (static lib, `src/shared/`, Qt Core/Mqtt +
 
 **Application (`src/main/Application.cpp`)** is the composition root: sets up paths, loads config/capabilities/layout, sets up logging, registers QML types and context properties, then connects and starts polling. QML context properties: `app`, `caps` (CapabilityRegistry), `layout` (LayoutConfig), `valueMappingEngine`, `controllerModel`. Persist changes through `app.saveConfig()` / `app.saveLayout()`.
 
-**Runtime files** live in `QStandardPaths::AppConfigLocation` (`~/.config/astroit/`): `config.yaml` (see `config/config.yaml.example`), `capabilities.yaml` (written with defaults from `CapabilityRegistry::setDefaults()` if missing), `layout.yaml`. Logs go to `/var/log/astroit` if writable, else `<AppDataLocation>/logs`; `Logger` is a singleton with size-capped rotation.
+**Runtime files** live in `QStandardPaths::AppConfigLocation` (`~/.config/astroit/`): `config.yaml` (see `config/config.yaml.example`), `capabilities.yaml` (written with defaults from `CapabilityRegistry::setDefaults()` if missing), `layout.yaml` (if it can't be read, the user is warned and `Application::saveLayout` never replaces it). Logs go to `/var/log/astroit` if writable, else `<AppDataLocation>/logs`; `Logger` is a singleton with size-capped rotation.
 
 **Dashboard / scene builder** (plan in `docs/ROADMAP_GUI_BUILDER.md`):
 - `CapabilityRegistry` lists known properties per controller type; widgets and scene nodes bind to a `propertyLink` string of the form `"<ControllerType>.<Property>"`.

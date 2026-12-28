@@ -62,6 +62,7 @@ public:
     explicit LayoutConfig(QObject* parent = nullptr);
     
     bool loadFromFile(const QString& filePath, QString& errorMessage);
+    // Replaces the file only once all of it is written; on failure the old one stays
     bool saveToFile(const QString& filePath, QString& errorMessage);
     bool validate(const CapabilityRegistry* caps, QString& errorMessage);
 

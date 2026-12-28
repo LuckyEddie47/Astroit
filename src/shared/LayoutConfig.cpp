@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QDebug>
 #include <QColor>
+#include <QSaveFile>
 
 namespace Astroit {
 
@@ -616,12 +617,11 @@ bool LayoutConfig::saveToFile(const QString& filePath, QString& errorMessage)
         out << YAML::EndSeq;
         out << YAML::EndMap;
 
-        QFile file(filePath);
-        if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QSaveFile file(filePath);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Text) || file.write(out.c_str()) < 0 || !file.commit()) {
             errorMessage = file.errorString();
             return false;
         }
-        file.write(out.c_str());
         return true;
     } catch (const std::exception& e) {
         errorMessage = QString::fromStdString(e.what());

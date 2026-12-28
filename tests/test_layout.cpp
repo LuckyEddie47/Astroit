@@ -14,6 +14,7 @@ class TestLayout : public QObject
     Q_OBJECT
 
 private slots:
+    void testFailedSaveKeepsOldFile();
     void testImportModel();
     void testImportModelFailures_data();
     void testImportModelFailures();
@@ -345,6 +346,24 @@ void TestLayout::testImportModelFailures()
     QVERIFY(!error.isEmpty());
     // nothing left behind
     QVERIFY(QDir(dir.filePath("models")).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot).isEmpty());
+}
+
+void TestLayout::testFailedSaveKeepsOldFile()
+{
+    QTemporaryDir dir;
+    const QString path = dir.filePath("sub/layout.yaml");
+    writeFile(path, "old");
+    const QFile::Permissions usual = QFile::permissions(dir.filePath("sub"));
+    QVERIFY(QFile::setPermissions(path, QFile::ReadOwner));
+    QVERIFY(QFile::setPermissions(dir.filePath("sub"), QFile::ReadOwner | QFile::ExeOwner));
+    QString error;
+    const bool saved = LayoutConfig().saveToFile(path, error);
+    QFile::setPermissions(dir.filePath("sub"), usual);
+    if (saved) QSKIP("running with rights that ignore file permissions");
+    QVERIFY(!error.isEmpty());
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(file.readAll(), QByteArray("old"));
 }
 
 QTEST_MAIN(TestLayout)

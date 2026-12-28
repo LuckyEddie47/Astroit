@@ -107,9 +107,17 @@ void Application::saveConfig()
 
 void Application::saveLayout()
 {
+    // Never save over a layout that couldn't be read, even if it has been corrected since
+    if (!m_layoutProblem.isEmpty() && QFile::exists(m_layoutPath)) {
+        Logger::instance().warning("Layout not saved, to keep the unreadable file " + m_layoutPath);
+        emit layoutNotSaved(tr("%1 couldn't be read when Astroit started, and it won't be replaced. Correct it and "
+                               "restart Astroit, or move it elsewhere and save again.").arg(m_layoutPath));
+        return;
+    }
     QString error;
     if (!m_layout.saveToFile(m_layoutPath, error)) {
         Logger::instance().error("Failed to save layout: " + error);
+        emit layoutNotSaved(error);
     } else {
         Logger::instance().info("Layout saved successfully to " + m_layoutPath);
     }
@@ -416,8 +424,12 @@ bool Application::loadConfiguration()
     } else {
         if (!m_layout.loadFromFile(m_layoutPath, errorMessage)) {
             std::cerr << "Failed to load layout file: " << errorMessage.toStdString() << std::endl;
-            // Don't return false, just use defaults
+            // Don't return false, just use defaults. saveLayout won't replace the file.
             m_layout.setDefaults();
+            m_layoutProblem = tr("Your layout file can't be read, so the default layout is shown:\n%1\n\n%2\n\n"
+                                 "Astroit won't change this file, so changes you make to the layout can't be saved. "
+                                 "Correct the file and restart Astroit, or move it elsewhere to start a new layout.")
+                                  .arg(m_layoutPath, errorMessage);
         } else if (!m_layout.validate(&m_capabilities, errorMessage)) {
             Logger::instance().error("Layout validation failed: " + errorMessage);
             // We don't revert to defaults here so the user can see the error banner 

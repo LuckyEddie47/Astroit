@@ -29,6 +29,7 @@ ApplicationWindow {
     onHeightChanged: geometrySettled.restart()
 
     Component.onCompleted: {
+        if (app.layoutProblem) layoutProblemDialog.show(qsTr("Layout not loaded"), app.layoutProblem)
         let saved = app.savedWindow()
         if (saved.width > 0) {
             x = saved.x
@@ -185,6 +186,7 @@ ApplicationWindow {
     Connections {
         target: app
         function onEditorModeChanged() { focusedController = "" }
+        function onLayoutNotSaved(reason) { layoutProblemDialog.show(qsTr("Layout not saved"), reason) }
     }
 
     header: ToolBar {
@@ -232,6 +234,25 @@ ApplicationWindow {
             } else {
                 addPart(result.name, result.model, Qt.vector3d(0.5, 0.5, 0.5))
             }
+        }
+    }
+
+    Dialog {
+        id: layoutProblemDialog
+        property string message: ""
+        function show(heading, text) {
+            title = heading
+            message = text
+            open()
+        }
+        anchors.centerIn: parent
+        width: 460
+        modal: true
+        standardButtons: Dialog.Ok
+        Label {
+            width: parent.width
+            wrapMode: Text.Wrap
+            text: layoutProblemDialog.message
         }
     }
 

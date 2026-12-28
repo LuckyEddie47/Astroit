@@ -28,6 +28,8 @@ class Application : public QObject
     Q_PROPERTY(bool showDashboard READ showDashboard WRITE setShowDashboard NOTIFY showDashboardChanged)
     Q_PROPERTY(bool editorMode READ editorMode WRITE setEditorMode NOTIFY editorModeChanged)
     Q_PROPERTY(int sceneEditorWidth READ sceneEditorWidth WRITE setSceneEditorWidth NOTIFY sceneEditorWidthChanged)
+    // Shown at startup if layout.yaml couldn't be read; empty otherwise
+    Q_PROPERTY(QString layoutProblem READ layoutProblem CONSTANT)
     Q_PROPERTY(int sidebarWidth READ sidebarWidth WRITE setSidebarWidth NOTIFY sidebarWidthChanged)
     Q_PROPERTY(QString sidebarPosition READ sidebarPosition WRITE setSidebarPosition NOTIFY sidebarPositionChanged)
 
@@ -70,6 +72,8 @@ public:
     bool editorMode() const { return m_editorMode; }
     void setEditorMode(bool mode);
 
+    QString layoutProblem() const { return m_layoutProblem; }
+
     int sidebarWidth() const { return m_config.gui().sidebarWidth; }
     void setSidebarWidth(int width);
     int sceneEditorWidth() const { return m_config.gui().sceneEditorWidth; }
@@ -110,6 +114,7 @@ signals:
     void show3DViewChanged();
     void showDashboardChanged();
     void editorModeChanged();
+    void layoutNotSaved(const QString& reason);
     void sidebarWidthChanged();
     void sceneEditorWidthChanged();
     void sidebarPositionChanged();
@@ -135,6 +140,7 @@ private:
     QString m_migratedFrom;   // settings folder copied from on first run after the rename, if any
     QString m_configPath;
     QString m_layoutPath;
+    QString m_layoutProblem;
     QString m_capsPath;
     QString m_logDir;
     
