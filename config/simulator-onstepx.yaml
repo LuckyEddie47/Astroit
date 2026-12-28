@@ -1,19 +1,28 @@
-mqtt:
+# MQTT simulator: one OnStepX telescope mount
+#   ./build/src/simulator/mqtt-simulator --config config/simulator-onstepx.yaml
+#
+# Answers <prefix>/cmd on <prefix>/echo the way the OnStepX MQTT plugin does. A response
+# can be the bare reply ("E#"); the simulator wraps it as
+# "Received: <command>, Response: <reply>, Source: MQTT".
+# :GZ# and :GA# (and :DZ#) are always answered with the simulator's own sweeping values.
+# Replies use OnStepX's high-precision formats.
+
+simulator:
   broker:
-    host: localhost
+    host: "localhost"
     port: 1883
     username: ""
     password: ""
 
-simulator:
-  controller_name: Telescope
-  topic_prefix: OnStepX
-  commands:
-    - command: ":GR#"
-      response: "12:34:56#"
-    - command: ":GD#"
-      response: "+45*30:00#"
-
-logging:
-  debug_enabled: false
-  max_total_size_mb: 100
+  controllers:
+    - prefix: "OnStepX"         # set the Telescope controller's prefix in config.yaml to match
+      commands:
+        - command: ":GR#"       # right ascension
+          response: "16:14:48#"
+          delay_ms: 50
+        - command: ":GD#"       # declination
+          response: "+43*59:05#"
+          delay_ms: 50
+        - command: ":Gm#"       # side of pier: E, W or N
+          response: "E#"
+          delay_ms: 50

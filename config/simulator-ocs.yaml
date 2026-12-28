@@ -1,19 +1,23 @@
-mqtt:
+# MQTT simulator: one OCS observatory controller
+#   ./build/src/simulator/mqtt-simulator --config config/simulator-ocs.yaml
+#
+# Answers <prefix>/cmd on <prefix>/echo the way the OCS MQTT plugin does. A response can
+# be the bare reply ("i,CLOSED#"); the simulator wraps it as
+# "Received: <command>, Response: <reply>, Source: MQTT".
+# :DZ#, :GZ# and :GA# are always answered with the simulator's own sweeping values.
+
+simulator:
   broker:
-    host: localhost
+    host: "localhost"
     port: 1883
     username: ""
     password: ""
 
-simulator:
-  controller_name: Observatory
-  topic_prefix: OCS
-  commands:
-    - command: ":DZ#"
-      response: "306.640#"
-    - command: ":RS#"
-      response: "OPEN#"
-
-logging:
-  debug_enabled: false
-  max_total_size_mb: 100
+  controllers:
+    - prefix: "OCS"             # matches the Observatory controller in config.yaml.example
+      commands:
+        - command: ":DZ#"       # dome azimuth (sweeps; this entry is not used)
+          response: "306.640#"
+        - command: ":RS#"       # roof status, in the OCS reply format
+          response: "i,CLOSED#"
+          delay_ms: 50
