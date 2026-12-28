@@ -17,6 +17,14 @@ qt_add_qml_module(astroit
         ../../resources/qml/Pier.qml
         ../../resources/qml/MountAzimuth.qml
         ../../resources/qml/Tube.qml
+        ../../resources/qml/ShapePart.qml
+        ../../resources/qml/Box.qml
+        ../../resources/qml/Cylinder.qml
+        ../../resources/qml/Sphere.qml
+        ../../resources/qml/Prism.qml
+        ../../resources/qml/CornerPrism.qml
+        ../../resources/qml/Walls.qml
+        ../../resources/qml/shapes.js
         ../../resources/qml/CircularGauge.qml
         ../../resources/qml/LevelGauge.qml
         ../../resources/qml/Dashboard.qml

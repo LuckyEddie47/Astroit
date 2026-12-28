@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QDebug>
+#include <QColor>
 
 namespace Astroit {
 
@@ -141,6 +142,57 @@ void LayoutConfig::setDefaultScene()
     m_sceneNodes.append(tube);
 }
 
+// Zero or negative sizes would hide a part or turn it inside out
+static QVector3D usableSize(const QVector3D& size)
+{
+    auto usable = [](float v) { return v >= 0.001f ? v : 0.001f; };
+    return {usable(size.x()), usable(size.y()), usable(size.z())};
+}
+
+static QString usableColor(const QString& color)
+{
+    return QColor::isValidColorName(color) ? color : QString();
+}
+
+static QVector3D parseVector(const YAML::Node& node, const QVector3D& fallback)
+{
+    if (!node) return fallback;
+    return {node[0].as<float>(), node[1].as<float>(), node[2].as<float>()};
+}
+
+// Applies the keys present in config, as given by QML, to a node
+static void applyNodeConfig(SceneNodeConfig& s, const QVariantMap& config)
+{
+    if (config.contains("model")) s.model = config["model"].toString();
+    if (config.contains("parent")) s.parentId = config["parent"].toString();
+    if (config.contains("offset")) s.offset = config["offset"].value<QVector3D>();
+    if (config.contains("rotation")) s.rotation = config["rotation"].value<QVector3D>();
+    if (config.contains("size")) s.size = usableSize(config["size"].value<QVector3D>());
+    if (config.contains("pivot")) s.pivot = config["pivot"].value<QVector3D>();
+    if (config.contains("color")) {
+        // a mistyped colour leaves the part as it was
+        const QString color = config["color"].toString();
+        if (color.isEmpty() || QColor::isValidColorName(color)) s.color = color;
+    }
+    if (config.contains("encloses")) s.encloses = config["encloses"].toBool();
+
+    if (config.contains("motion")) {
+        QVariantMap m = config["motion"].toMap();
+        if (m.contains("type")) s.motion.type = m["type"].toString();
+        if (m.contains("axis")) s.motion.axis = m["axis"].value<QVector3D>();
+        if (m.contains("property")) s.motion.propertyLink = m["property"].toString();
+
+        if (m.contains("mapping")) {
+            QVariantMap map = m["mapping"].toMap();
+            if (map.contains("type")) s.motion.mapping.type = map["type"].toString();
+            if (map.contains("in_min")) s.motion.mapping.inMin = map["in_min"].toDouble();
+            if (map.contains("in_max")) s.motion.mapping.inMax = map["in_max"].toDouble();
+            if (map.contains("out_min")) s.motion.mapping.outMin = map["out_min"].toDouble();
+            if (map.contains("out_max")) s.motion.mapping.outMax = map["out_max"].toDouble();
+        }
+    }
+}
+
 static MappingDefinition parseMapping(const YAML::Node& node) {
     MappingDefinition m;
     if (!node) return m;
@@ -203,6 +255,11 @@ QVariantList LayoutConfig::sceneNodesVariant() const
         map["id"] = s.id;
         map["parent"] = s.parentId;
         map["offset"] = s.offset;
+        map["rotation"] = s.rotation;
+        map["size"] = s.size;
+        map["pivot"] = s.pivot;
+        map["color"] = s.color;
+        map["encloses"] = s.encloses;
         
         QVariantMap motion;
         motion["type"] = s.motion.type;
@@ -288,26 +345,7 @@ void LayoutConfig::addSceneNode(const QVariantMap& config)
 {
     SceneNodeConfig s;
     s.id = config["id"].toString();
-    s.model = config["model"].toString();
-    s.parentId = config["parent"].toString();
-    if (config.contains("offset")) s.offset = config["offset"].value<QVector3D>();
-    
-    if (config.contains("motion")) {
-        QVariantMap m = config["motion"].toMap();
-        s.motion.type = m["type"].toString();
-        if (m.contains("axis")) s.motion.axis = m["axis"].value<QVector3D>();
-        s.motion.propertyLink = m["property"].toString();
-        
-        if (m.contains("mapping")) {
-            QVariantMap map = m["mapping"].toMap();
-            s.motion.mapping.type = map["type"].toString();
-            s.motion.mapping.inMin = map["in_min"].toDouble();
-            s.motion.mapping.inMax = map["in_max"].toDouble();
-            s.motion.mapping.outMin = map["out_min"].toDouble();
-            s.motion.mapping.outMax = map["out_max"].toDouble();
-        }
-    }
-    
+    applyNodeConfig(s, config);
     m_sceneNodes.append(s);
     emit sceneNodesChanged();
 }
@@ -316,36 +354,41 @@ void LayoutConfig::removeSceneNode(const QString& id)
 {
     for (int i = 0; i < m_sceneNodes.size(); ++i) {
         if (m_sceneNodes[i].id == id) {
+            // what was mounted on it stays in the scene, on whatever it was mounted on itself
+            const QString parentId = m_sceneNodes[i].parentId;
             m_sceneNodes.removeAt(i);
+            for (auto& node : m_sceneNodes) {
+                if (node.parentId == id) node.parentId = parentId;
+            }
             emit sceneNodesChanged();
             return;
         }
     }
 }
 
+bool LayoutConfig::renameSceneNode(const QString& id, const QString& newId)
+{
+    const QString name = newId.trimmed();
+    if (name.isEmpty()) return false;
+    SceneNodeConfig* renamed = nullptr;
+    for (auto& node : m_sceneNodes) {
+        if (node.id == name) return false;
+        if (node.id == id) renamed = &node;
+    }
+    if (!renamed) return false;
+    renamed->id = name;
+    for (auto& node : m_sceneNodes) {
+        if (node.parentId == id) node.parentId = name;
+    }
+    emit sceneNodesChanged();
+    return true;
+}
+
 void LayoutConfig::updateSceneNode(const QString& id, const QVariantMap& config)
 {
-    for (int i = 0; i < m_sceneNodes.size(); ++i) {
-        if (m_sceneNodes[i].id == id) {
-            if (config.contains("model")) m_sceneNodes[i].model = config["model"].toString();
-            if (config.contains("parent")) m_sceneNodes[i].parentId = config["parent"].toString();
-            if (config.contains("offset")) m_sceneNodes[i].offset = config["offset"].value<QVector3D>();
-            
-            if (config.contains("motion")) {
-                QVariantMap m = config["motion"].toMap();
-                if (m.contains("type")) m_sceneNodes[i].motion.type = m["type"].toString();
-                if (m.contains("axis")) m_sceneNodes[i].motion.axis = m["axis"].value<QVector3D>();
-                if (m.contains("property")) m_sceneNodes[i].motion.propertyLink = m["property"].toString();
-                
-                if (m.contains("mapping")) {
-                    QVariantMap map = m["mapping"].toMap();
-                    if (map.contains("type")) m_sceneNodes[i].motion.mapping.type = map["type"].toString();
-                    if (map.contains("in_min")) m_sceneNodes[i].motion.mapping.inMin = map["in_min"].toDouble();
-                    if (map.contains("in_max")) m_sceneNodes[i].motion.mapping.inMax = map["in_max"].toDouble();
-                    if (map.contains("out_min")) m_sceneNodes[i].motion.mapping.outMin = map["out_min"].toDouble();
-                    if (map.contains("out_max")) m_sceneNodes[i].motion.mapping.outMax = map["out_max"].toDouble();
-                }
-            }
+    for (auto& node : m_sceneNodes) {
+        if (node.id == id) {
+            applyNodeConfig(node, config);
             emit sceneNodesChanged();
             return;
         }
@@ -404,6 +447,12 @@ bool LayoutConfig::loadFromFile(const QString& filePath, QString& errorMessage)
                                         sNode["offset"][2].as<float>());
                 }
                 
+                s.rotation = parseVector(sNode["rotation"], s.rotation);
+                s.size = usableSize(parseVector(sNode["size"], s.size));
+                s.pivot = parseVector(sNode["pivot"], s.pivot);
+                if (sNode["color"]) s.color = usableColor(QString::fromStdString(sNode["color"].as<std::string>()));
+                if (sNode["encloses"]) s.encloses = sNode["encloses"].as<bool>();
+                
                 if (sNode["motion"]) {
                     YAML::Node mNode = sNode["motion"];
                     if (mNode["type"]) s.motion.type = QString::fromStdString(mNode["type"].as<std::string>());
@@ -433,6 +482,7 @@ bool LayoutConfig::saveToFile(const QString& filePath, QString& errorMessage)
 {
     try {
         YAML::Emitter out;
+        out.SetFloatPrecision(6); // 0.9, not 0.899999976
         out << YAML::BeginMap;
         
         out << YAML::Key << "background_source" << YAML::Value << m_backgroundSource.toStdString();
@@ -459,6 +509,16 @@ bool LayoutConfig::saveToFile(const QString& filePath, QString& errorMessage)
             out << YAML::Key << "id" << YAML::Value << s.id.toStdString();
             out << YAML::Key << "parent" << YAML::Value << s.parentId.toStdString();
             out << YAML::Key << "offset" << YAML::Flow << YAML::BeginSeq << s.offset.x() << s.offset.y() << s.offset.z() << YAML::EndSeq;
+            
+            // only what differs from a plain part, to keep the file readable
+            auto emitVector = [&out](const char* key, const QVector3D& v) {
+                out << YAML::Key << key << YAML::Flow << YAML::BeginSeq << v.x() << v.y() << v.z() << YAML::EndSeq;
+            };
+            if (!s.rotation.isNull()) emitVector("rotation", s.rotation);
+            if (s.size != QVector3D(1, 1, 1)) emitVector("size", s.size);
+            if (!s.pivot.isNull()) emitVector("pivot", s.pivot);
+            if (!s.color.isEmpty()) out << YAML::Key << "color" << YAML::Value << YAML::DoubleQuoted << s.color.toStdString();
+            if (s.encloses) out << YAML::Key << "encloses" << YAML::Value << true;
             
             if (s.motion.type != "none" && !s.motion.type.isEmpty()) {
                 out << YAML::Key << "motion" << YAML::Value << YAML::BeginMap;

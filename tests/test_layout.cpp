@@ -12,6 +12,10 @@ class TestLayout : public QObject
     Q_OBJECT
 
 private slots:
+    void testPartAppearanceSaveAndLoad();
+    void testUnusablePartValues();
+    void testRenameAndRemoveKeepMountedParts();
+    void testOlderCapabilitiesGainNewProperties();
     void testCircularDependency();
     void testDuplicateNodeIds();
     void testValidLayout();
@@ -134,6 +138,93 @@ void TestLayout::testMissingModelFails()
     layout.addSceneNode(missing);
     QVERIFY(!layout.validate(&caps, errorMessage));
     QVERIFY(errorMessage.contains("Tube.qml"));
+}
+
+void TestLayout::testPartAppearanceSaveAndLoad()
+{
+    QTemporaryDir dir;
+    const QString file = dir.filePath("layout.yaml");
+    QString error;
+    LayoutConfig saved;
+    saved.clear();
+    saved.addSceneNode({{"id", "flap"}, {"model", "Box.qml"},
+                        {"rotation", QVector3D(0, 90, 0)}, {"size", QVector3D(0.5f, 0.03f, 1)},
+                        {"pivot", QVector3D(-0.5f, 0, 0)}, {"color", "#336699"}, {"encloses", true},
+                        {"motion", QVariantMap{{"type", "rotation"}, {"axis", QVector3D(0, 0, 1)},
+                                               {"property", "Observatory.ShutterPosition"},
+                                               {"mapping", QVariantMap{{"type", "linear"}, {"in_max", 100}, {"out_max", 45}}}}}});
+    saved.addSceneNode({{"id", "plain"}, {"model", "Box.qml"}});
+    QVERIFY2(saved.saveToFile(file, error), qPrintable(error));
+
+    LayoutConfig loaded;
+    QVERIFY2(loaded.loadFromFile(file, error), qPrintable(error));
+    QCOMPARE(loaded.sceneNodes().size(), 2);
+    const SceneNodeConfig flap = loaded.sceneNodes().at(0);
+    QCOMPARE(flap.rotation, QVector3D(0, 90, 0));
+    QCOMPARE(flap.size, QVector3D(0.5f, 0.03f, 1));
+    QCOMPARE(flap.pivot, QVector3D(-0.5f, 0, 0));
+    QCOMPARE(flap.color, QString("#336699"));
+    QVERIFY(flap.encloses);
+    QCOMPARE(flap.motion.mapping.outMax, 45.0);
+    // a part saved before these existed looks as it did
+    const SceneNodeConfig plain = loaded.sceneNodes().at(1);
+    QCOMPARE(plain.size, QVector3D(1, 1, 1));
+    QVERIFY(plain.rotation.isNull() && plain.pivot.isNull() && plain.color.isEmpty() && !plain.encloses);
+
+    CapabilityRegistry caps;
+    loaded.setModelSearchPaths({QStringLiteral(SOURCE_QML_DIR)});
+    QVERIFY2(loaded.validate(&caps, error), qPrintable(error));
+}
+
+void TestLayout::testUnusablePartValues()
+{
+    LayoutConfig layout;
+    layout.clear();
+    layout.addSceneNode({{"id", "a"}, {"size", QVector3D(0, -2, 1)}, {"color", "not a colour"}});
+    const SceneNodeConfig a = layout.sceneNodes().at(0);
+    QVERIFY(a.size.x() > 0 && a.size.y() > 0);
+    QCOMPARE(a.size.z(), 1.0f);
+    QVERIFY(a.color.isEmpty());
+
+    layout.updateSceneNode("a", {{"color", "#336699"}});
+    layout.updateSceneNode("a", {{"color", "#33#336699"}});
+    QCOMPARE(layout.sceneNodes().at(0).color, QString("#336699"));
+    layout.updateSceneNode("a", {{"color", ""}});
+    QVERIFY(layout.sceneNodes().at(0).color.isEmpty());
+}
+
+void TestLayout::testRenameAndRemoveKeepMountedParts()
+{
+    LayoutConfig layout;
+    layout.clear();
+    layout.addSceneNode({{"id", "building"}});
+    layout.addSceneNode({{"id", "top"}, {"parent", "building"}});
+    layout.addSceneNode({{"id", "flap"}, {"parent", "top"}});
+
+    QVERIFY(!layout.renameSceneNode("top", "flap"));   // taken
+    QVERIFY(!layout.renameSceneNode("top", "  "));
+    QVERIFY(layout.renameSceneNode("top", "turret"));
+    QCOMPARE(layout.sceneNodes().at(2).parentId, QString("turret"));
+
+    layout.removeSceneNode("turret");
+    QCOMPARE(layout.sceneNodes().size(), 2);
+    QCOMPARE(layout.sceneNodes().at(1).parentId, QString("building"));
+}
+
+void TestLayout::testOlderCapabilitiesGainNewProperties()
+{
+    QTemporaryDir dir;
+    QFile file(dir.filePath("capabilities.yaml"));
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("capabilities:\n  Observatory:\n    - {name: Azimuth, command: \":GZ#\", description: Mine}\n  Custom:\n    - {name: Thing}\n");
+    file.close();
+
+    CapabilityRegistry caps;
+    QString error;
+    QVERIFY2(caps.loadFromFile(file.fileName(), error), qPrintable(error));
+    QVERIFY(caps.getPropertyNames("Observatory").contains("ShutterPosition"));
+    QCOMPARE(caps.getProperty("Observatory", "Azimuth").value("description").toString(), QString("Mine"));
+    QCOMPARE(caps.getPropertyNames("Custom"), QStringList{"Thing"});
 }
 
 QTEST_MAIN(TestLayout)

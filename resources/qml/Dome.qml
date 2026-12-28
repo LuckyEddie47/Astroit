@@ -9,8 +9,10 @@ Node {
     id: node
     
     property string nodeId: ""
+    property string partColor: "" // set by SceneNode; empty for the usual colour
     property bool highlighted: false // set by SceneNode
 
+    readonly property bool encloses: true
     property bool seeThrough: false // set by SceneNode, to show the parts inside
     opacity: seeThrough ? 0.35 : 1.0
 
@@ -24,7 +26,7 @@ Node {
     // Resources
     PrincipledMaterial {
         id: domeMaterial
-        baseColor: node.highlighted ? "#ffb300" : ("white")
+        baseColor: node.highlighted ? "#ffb300" : (node.partColor || "white")
         emissiveFactor: node.highlighted ? Qt.vector3d(0.35, 0.22, 0) : Qt.vector3d(0, 0, 0)
         metalness: 0.5
         roughness: 0.2

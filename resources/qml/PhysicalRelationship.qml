@@ -24,6 +24,7 @@ Node {
     // true while the controller driving this motion isn't being updated (ControllerProxy::stale)
     readonly property bool stale: targetController ? targetController.stale : false
     property string targetPropertyName: ""
+    readonly property bool followsShutter: !!targetController && targetPropertyName === "ShutterPosition"
     property string targetCommand: ""
 
     onPropertyLinkChanged: {
@@ -56,7 +57,12 @@ Node {
     }
     onRawValueChanged: updateValue()
 
-    onMappingChanged: updateValue()
+    // Not a movement, so don't glide: this is an edit, or the part has just been created and
+    // was first placed without its mapping
+    onMappingChanged: {
+        placed = false
+        updateValue()
+    }
 
     function applyRawValue(rawValue) {
         // No data yet (or non-numeric): keep the current value
@@ -71,7 +77,8 @@ Node {
         id: glide
         target: root
         property: "value"
-        duration: 1100
+        // the shutter's position comes every 5 s while it moves
+        duration: !root.followsShutter ? 1100 : (["Opening", "Closing"].indexOf(root.targetController.shutterStatus) >= 0 ? 5000 : 1500)
     }
     property bool placed: false // the first position is shown at once
 

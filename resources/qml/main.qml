@@ -1069,6 +1069,9 @@ ApplicationWindow {
                 Layout.preferredHeight: 150
                 model: layout ? layout.sceneNodes : []
                 clip: true
+                // keeps the selected part in view, also when an edit reloads the list
+                currentIndex: selectedSceneNode ? layout.sceneNodes.findIndex(node => node.id === selectedSceneNode.id) : -1
+                highlightMoveDuration: 0
                 delegate: ItemDelegate {
                     width: parent.width
                     text: modelData.id + " (" + modelData.model + ")"
@@ -1077,26 +1080,41 @@ ApplicationWindow {
                 }
             }
 
-            Label { text: qsTr("Add Asset") }
+            Label { text: qsTr("Add Part") }
             RowLayout {
                 Layout.fillWidth: true
                 ComboBox {
                     id: assetCombo
                     Layout.fillWidth: true
-                    model: ["#Cube", "#Sphere", "#Cylinder", "Dome.qml", "Pier.qml", "MountAzimuth.qml", "Tube.qml"]
+                    textRole: "name"
+                    model: [
+                        { name: qsTr("Box"), base: "box", model: "Box.qml", size: Qt.vector3d(0.4, 0.4, 0.4) },
+                        { name: qsTr("Flat panel"), base: "panel", model: "Box.qml", size: Qt.vector3d(0.6, 0.03, 0.6) },
+                        { name: qsTr("Four walls (open top)"), base: "walls", model: "Walls.qml", size: Qt.vector3d(1, 0.5, 1) },
+                        { name: qsTr("Triangular block"), base: "triangle", model: "Prism.qml", size: Qt.vector3d(1, 0.5, 1) },
+                        { name: qsTr("Triangular block, square corner"), base: "triangle", model: "CornerPrism.qml", size: Qt.vector3d(1, 0.5, 1) },
+                        { name: qsTr("Cylinder"), base: "cylinder", model: "Cylinder.qml", size: Qt.vector3d(0.2, 0.4, 0.2) },
+                        { name: qsTr("Sphere"), base: "sphere", model: "Sphere.qml", size: Qt.vector3d(0.3, 0.3, 0.3) },
+                        { name: qsTr("Dome with shutter"), base: "dome", model: "Dome.qml" },
+                        { name: qsTr("Pier"), base: "pier", model: "Pier.qml" },
+                        { name: qsTr("Mount"), base: "mount", model: "MountAzimuth.qml" },
+                        { name: qsTr("Telescope tube"), base: "tube", model: "Tube.qml" }
+                    ]
                 }
                 Button {
                     text: "+"
                     onClicked: {
-                        let id = assetCombo.currentText.toLowerCase().replace(".qml", "") + "_" + Date.now()
-                        let model = assetCombo.currentText
+                        let part = assetCombo.model[assetCombo.currentIndex]
+                        // box, box 2, box 3...
+                        let id = part.base
+                        for (let n = 2; layout.sceneNodes.some(node => node.id === id); n++) id = part.base + " " + n
                         layout.addSceneNode({
                             "id": id,
-                            "model": model,
-                            "parent": "",
-                            "offset": Qt.vector3d(0, 0, 0),
-                            "motion": { "type": "none", "axis": Qt.vector3d(0,1,0), "property": "" }
+                            "model": part.model,
+                            "size": part.size || Qt.vector3d(1, 1, 1),
+                            "motion": { "type": "none", "axis": Qt.vector3d(0, 1, 0), "property": "" }
                         })
+                        selectedSceneNode = layout.sceneNodes.find(node => node.id === id) || null
                     }
                 }
             }
@@ -1105,6 +1123,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 selectedNode: selectedSceneNode
+                onRenamed: (id) => { selectedSceneNode = layout.sceneNodes.find(node => node.id === id) || null }
             }
         }
     }

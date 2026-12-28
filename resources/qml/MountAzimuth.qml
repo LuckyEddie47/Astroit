@@ -8,12 +8,13 @@ Node {
     id: node
     
     property string nodeId: ""
+    property string partColor: "" // set by SceneNode; empty for the usual colour
     property bool highlighted: false // set by SceneNode
 
     // Resources
     PrincipledMaterial {
         id: mountMaterial
-        baseColor: node.highlighted ? "#ffb300" : ("#1a1a2e")
+        baseColor: node.highlighted ? "#ffb300" : (node.partColor || "#1a1a2e")
         emissiveFactor: node.highlighted ? Qt.vector3d(0.35, 0.22, 0) : Qt.vector3d(0, 0, 0)
         metalness: 0.6
         roughness: 0.3

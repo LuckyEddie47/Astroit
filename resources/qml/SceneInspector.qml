@@ -12,6 +12,47 @@ Rectangle {
     border.color: "#444"
     
     property var selectedNode: null
+    signal renamed(string id)
+
+    // Three number fields. Reports the whole vector when one is changed.
+    component VectorField: RowLayout {
+        id: field
+        property vector3d value: Qt.vector3d(0, 0, 0)
+        signal edited(vector3d value)
+
+        Repeater {
+            model: ["x", "y", "z"]
+            TextField {
+                required property string modelData
+                Layout.fillWidth: true
+                placeholderText: modelData.toUpperCase()
+                selectByMouse: true
+                function shownValue() { return String(Number(field.value[modelData].toFixed(3))) }
+                text: shownValue()
+                onEditingFinished: {
+                    let number = parseFloat(text)
+                    // unchanged, or not a number: put back what was there
+                    if (isNaN(number) || text === shownValue()) {
+                        text = Qt.binding(shownValue)
+                        return
+                    }
+                    let changed = Qt.vector3d(field.value.x, field.value.y, field.value.z)
+                    changed[modelData] = number
+                    field.edited(changed)
+                }
+            }
+        }
+    }
+
+    // Whether node is mounted on the part called id, directly or through others
+    function isMountedOn(node, id) {
+        for (let depth = 0; node && node.parent && depth <= layout.sceneNodes.length; depth++) {
+            if (node.parent === id) return true
+            let parent = node.parent
+            node = layout.sceneNodes.find(n => n.id === parent)
+        }
+        return false
+    }
     property var activeNode: {
         // Accessing sceneNodes forces re-evaluation when sceneNodesChanged is emitted
         let dummy = layout ? layout.sceneNodes : [] 
@@ -46,14 +87,26 @@ Rectangle {
                 spacing: 10
                 enabled: activeNode !== null
                 
-                Label { text: qsTr("Model:") }
+                Label { text: qsTr("Name:") }
+                TextField {
+                    Layout.fillWidth: true
+                    selectByMouse: true
+                    function shownValue() { return activeNode ? activeNode.id : "" }
+                    text: shownValue()
+                    onEditingFinished: {
+                        let name = text.trim()
+                        if (activeNode && name !== activeNode.id && layout.renameSceneNode(activeNode.id, name))
+                            inspectorRoot.renamed(name)
+                        text = Qt.binding(shownValue) // the old name again if it was empty or taken
+                    }
+                }
                 Label {
                     text: activeNode ? activeNode.model : ""
                     font.italic: true
                     color: "gray"
                 }
 
-                Label { text: qsTr("Parent Node:") }
+                Label { text: qsTr("Mounted on:") }
                 ComboBox {
                     id: parentCombo
                     Layout.fillWidth: true
@@ -62,7 +115,7 @@ Rectangle {
                         if (layout && activeNode) {
                             for (let i = 0; i < layout.sceneNodes.length; i++) {
                                 let n = layout.sceneNodes[i]
-                                if (n.id !== activeNode.id) {
+                                if (n.id !== activeNode.id && !isMountedOn(n, activeNode.id)) {
                                     nodes.push(n.id)
                                 }
                             }
@@ -82,27 +135,61 @@ Rectangle {
                 }
                 
                 Label { text: qsTr("Position (X, Y, Z):") }
+                VectorField {
+                    value: activeNode ? activeNode.offset : Qt.vector3d(0, 0, 0)
+                    onEdited: (value) => updateNode("offset", value)
+                }
+
+                Label { text: qsTr("Size (X, Y, Z):") }
+                VectorField {
+                    value: activeNode ? activeNode.size : Qt.vector3d(1, 1, 1)
+                    onEdited: (value) => updateNode("size", value)
+                }
+
+                Label { text: qsTr("Angle (X, Y, Z), degrees:") }
+                VectorField {
+                    value: activeNode ? activeNode.rotation : Qt.vector3d(0, 0, 0)
+                    onEdited: (value) => updateNode("rotation", value)
+                }
+
+                Label {
+                    text: qsTr("Hinge point (X, Y, Z): for basic shapes, -0.5 and 0.5 are the edges")
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+                VectorField {
+                    value: activeNode ? activeNode.pivot : Qt.vector3d(0, 0, 0)
+                    onEdited: (value) => updateNode("pivot", value)
+                }
+
+                Label { text: qsTr("Colour:") }
                 RowLayout {
                     TextField {
                         Layout.fillWidth: true
-                        placeholderText: "X"
-                        text: activeNode ? activeNode.offset.x.toFixed(2) : "0.00"
-                        onEditingFinished: updateNode("offset", Qt.vector3d(parseFloat(text), activeNode.offset.y, activeNode.offset.z))
+                        selectByMouse: true
+                        placeholderText: qsTr("#RRGGBB or a name; empty for the usual")
+                        function shownValue() { return activeNode ? activeNode.color : "" }
+                        text: shownValue()
+                        onEditingFinished: {
+                            if (activeNode && text.trim() !== activeNode.color) updateNode("color", text.trim())
+                            text = Qt.binding(shownValue)
+                        }
                     }
-                    TextField {
-                        Layout.fillWidth: true
-                        placeholderText: "Y"
-                        text: activeNode ? activeNode.offset.y.toFixed(2) : "0.00"
-                        onEditingFinished: updateNode("offset", Qt.vector3d(activeNode.offset.x, parseFloat(text), activeNode.offset.z))
-                    }
-                    TextField {
-                        Layout.fillWidth: true
-                        placeholderText: "Z"
-                        text: activeNode ? activeNode.offset.z.toFixed(2) : "0.00"
-                        onEditingFinished: updateNode("offset", Qt.vector3d(activeNode.offset.x, activeNode.offset.y, parseFloat(text)))
+                    Rectangle {
+                        width: 20
+                        height: 20
+                        color: activeNode && activeNode.color ? activeNode.color : "transparent"
+                        border.color: "gray"
                     }
                 }
-                
+
+                CheckBox {
+                    text: qsTr("See-through to show parts inside")
+                    checked: activeNode ? activeNode.encloses : false
+                    visible: activeNode && ["Box.qml", "Walls.qml", "Prism.qml", "CornerPrism.qml", "Cylinder.qml", "Sphere.qml"].indexOf(activeNode.model) >= 0
+                    onToggled: updateNode("encloses", checked)
+                }
+
                 Label { text: qsTr("Motion Type:") }
                 ComboBox {
                     Layout.fillWidth: true
@@ -116,38 +203,10 @@ Rectangle {
                 }
 
                 Label { text: qsTr("Motion Axis (X, Y, Z):") }
-                RowLayout {
-                    enabled: activeNode && activeNode.motion && activeNode.motion.type !== "none"
-                    TextField {
-                        Layout.fillWidth: true
-                        placeholderText: "X"
-                        text: (activeNode && activeNode.motion) ? activeNode.motion.axis.x.toFixed(2) : "0.00"
-                        onEditingFinished: {
-                            let m = activeNode.motion || { mapping: {} }
-                            m.axis = Qt.vector3d(parseFloat(text), m.axis.y, m.axis.z)
-                            updateNode("motion", m)
-                        }
-                    }
-                    TextField {
-                        Layout.fillWidth: true
-                        placeholderText: "Y"
-                        text: (activeNode && activeNode.motion) ? activeNode.motion.axis.y.toFixed(2) : "1.00"
-                        onEditingFinished: {
-                            let m = activeNode.motion || { mapping: {} }
-                            m.axis = Qt.vector3d(m.axis.x, parseFloat(text), m.axis.z)
-                            updateNode("motion", m)
-                        }
-                    }
-                    TextField {
-                        Layout.fillWidth: true
-                        placeholderText: "Z"
-                        text: (activeNode && activeNode.motion) ? activeNode.motion.axis.z.toFixed(2) : "0.00"
-                        onEditingFinished: {
-                            let m = activeNode.motion || { mapping: {} }
-                            m.axis = Qt.vector3d(m.axis.x, m.axis.y, parseFloat(text))
-                            updateNode("motion", m)
-                        }
-                    }
+                VectorField {
+                    enabled: !!activeNode && !!activeNode.motion && activeNode.motion.type !== "none"
+                    value: activeNode && activeNode.motion ? activeNode.motion.axis : Qt.vector3d(0, 1, 0)
+                    onEdited: (value) => updateNode("motion", { "axis": value })
                 }
                 
                 Label { text: qsTr("Property:") }

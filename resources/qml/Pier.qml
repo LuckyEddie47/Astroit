@@ -8,12 +8,13 @@ Node {
     id: node
     
     property string nodeId: ""
+    property string partColor: "" // set by SceneNode; empty for the usual colour
     property bool highlighted: false // set by SceneNode
 
     // Resources
     PrincipledMaterial {
         id: pierMaterial
-        baseColor: node.highlighted ? "#ffb300" : ("#333333")
+        baseColor: node.highlighted ? "#ffb300" : (node.partColor || "#333333")
         emissiveFactor: node.highlighted ? Qt.vector3d(0.35, 0.22, 0) : Qt.vector3d(0, 0, 0)
         roughness: 0.8
         cullMode: PrincipledMaterial.NoCulling

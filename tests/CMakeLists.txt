@@ -34,6 +34,8 @@ target_link_libraries(test_layout PRIVATE
     Qt6::Test
 )
 
+target_compile_definitions(test_layout PRIVATE SOURCE_QML_DIR="${CMAKE_SOURCE_DIR}/resources/qml")
+
 add_test(NAME LayoutTests COMMAND test_layout)
 
 # Test executable for LX200 reply parsers

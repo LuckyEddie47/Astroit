@@ -22,6 +22,8 @@ Node {
     
     // Static offset from parent
     position: (nodeData && nodeData.offset) ? nodeData.offset : Qt.vector3d(0, 0, 0)
+    // Fixed angle; the motion is relative to it
+    eulerRotation: (nodeData && nodeData.rotation) ? nodeData.rotation : Qt.vector3d(0, 0, 0)
     
     PhysicalRelationship {
         id: motionNode
@@ -40,6 +42,16 @@ Node {
         // Fade this node while its position data is stale. Opacity applies to the whole
         // branch, which is right: children mounted on it are shown in a stale position too.
         opacity: stale ? 0.35 : 1.0
+
+        // The model, sized and moved so its hinge point is at the origin, which the motion turns
+        // about. Parts mounted on this one aren't in here, so its size doesn't affect them.
+        Node {
+            id: modelNode
+            readonly property vector3d size: (nodeData && nodeData.size) ? nodeData.size : Qt.vector3d(1, 1, 1)
+            readonly property vector3d pivot: (nodeData && nodeData.pivot) ? nodeData.pivot : Qt.vector3d(0, 0, 0)
+            scale: size
+            position: pivot.times(size).times(-1)
+        }
         
         // Handle QML models
         Loader {
@@ -56,7 +68,9 @@ Node {
             }
             onLoaded: {
                 if (item) {
-                    item.parent = motionNode
+                    item.parent = modelNode
+                    if (item.hasOwnProperty("partColor"))
+                        item.partColor = Qt.binding(function() { return (nodeData && nodeData.color) || "" })
                     if (item.hasOwnProperty("nodeId")) item.nodeId = nodeData.id
                     if (item.hasOwnProperty("highlighted"))
                         item.highlighted = Qt.binding(function() { return root.highlighted })
@@ -64,7 +78,13 @@ Node {
                     // while other parts are highlighted
                     if (item.hasOwnProperty("seeThrough"))
                         item.seeThrough = Qt.binding(function() {
-                            return app.editorMode || (focusedController !== "" && !root.highlighted)
+                            return (item.encloses === true || (!!nodeData && nodeData.encloses === true))
+                                && (app.editorMode || (focusedController !== "" && !root.highlighted))
+                        })
+                    // a flap or roof that follows the shutter turns red if the shutter has a fault
+                    if (item.hasOwnProperty("alert"))
+                        item.alert = Qt.binding(function() {
+                            return motionNode.followsShutter && motionNode.targetController.shutterStatus === "Error"
                         })
                     // for models with a moving part of their own, e.g. the dome's shutter
                     if (item.hasOwnProperty("controller"))
@@ -76,6 +96,7 @@ Node {
         // Handle direct Mesh/3D models
         Model {
             id: directModel
+            parent: modelNode
             pickable: true
             objectName: (nodeData && nodeData.id) ? nodeData.id : ""
             visible: source !== ""

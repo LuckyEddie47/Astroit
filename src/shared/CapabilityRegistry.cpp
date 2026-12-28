@@ -113,6 +113,14 @@ bool CapabilityRegistry::loadFromFile(const QString& filePath, QString& errorMes
             }
             m_capabilities[type] = propList;
         }
+
+        // A file saved by an older version lacks properties built in since; add those
+        const CapabilityRegistry defaults;
+        for (auto it = m_capabilities.begin(); it != m_capabilities.end(); ++it) {
+            for (const PropertyDefinition& builtIn : defaults.getProperties(it.key())) {
+                if (!getPropertyNames(it.key()).contains(builtIn.name)) it.value() << builtIn;
+            }
+        }
         emit capabilitiesChanged();
         return true;
     } catch (const std::exception& e) {

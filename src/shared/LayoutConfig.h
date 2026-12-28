@@ -27,7 +27,14 @@ struct SceneNodeConfig {
     QString model;
     QString id;
     QString parentId;
-    QVector3D offset;
+    QVector3D offset;             // where the part's hinge point goes, from the parent's
+    QVector3D rotation;           // fixed angle, degrees; motion is relative to it
+    QVector3D size{1, 1, 1};      // scale of the model along its own axes
+    // The point of the model that sits at offset and that it turns about, in the model's own
+    // units before size is applied: for the basic shapes, -0.5 to 0.5 is edge to edge
+    QVector3D pivot;
+    QString color;                // "#RRGGBB" or a name; empty for the model's own
+    bool encloses = false;        // see-through when the parts inside it need to be seen
     
     struct Motion {
         QString type; // "rotation", "linear", "none"
@@ -91,6 +98,8 @@ public:
 
     Q_INVOKABLE void addSceneNode(const QVariantMap& config);
     Q_INVOKABLE void removeSceneNode(const QString& id);
+    // Changes a node's id, and its children's link to it. False if newId is empty or taken.
+    Q_INVOKABLE bool renameSceneNode(const QString& id, const QString& newId);
     Q_INVOKABLE void updateSceneNode(const QString& id, const QVariantMap& config);
     Q_INVOKABLE void clear();
 
