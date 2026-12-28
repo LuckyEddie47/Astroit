@@ -1,5 +1,6 @@
 #include <QtTest>
 #include "ControllerProxy.h"
+#include "MqttClient.h"
 
 using namespace ObservatoryMonitor;
 
@@ -16,6 +17,9 @@ private slots:
     void parseShutterStatus();
     void parsePierSide_data();
     void parsePierSide();
+    void parseEcho_data();
+    void parseEcho();
+    void shutterStatusFromEcho();
 };
 
 void TestParsers::parseDegrees_data()
@@ -92,6 +96,59 @@ void TestParsers::parsePierSide()
     QFETCH(QString, reply);
     QFETCH(QString, expected);
     QCOMPARE(ControllerProxy::parsePierSide(reply), expected);
+}
+
+void TestParsers::parseEcho_data()
+{
+    QTest::addColumn<QString>("message");
+    QTest::addColumn<bool>("hasReply");
+    QTest::addColumn<QString>("command");
+    QTest::addColumn<QString>("reply");
+
+    QTest::newRow("dome azimuth (real)")
+        << "Received: :DZ#, Response: 307.770#, Source: MQTT" << true << ":DZ#" << "307.770";
+    QTest::newRow("roof status with comma (real)")
+        << "Received: :RS#, Response: i,CLOSED#, Source: MQTT" << true << ":RS#" << "i,CLOSED";
+    QTest::newRow("declination (real)")
+        << "Received: :GD#, Response: +43*59:05#, Source: MQTT" << true << ":GD#" << "+43*59:05";
+    QTest::newRow("command with comma")
+        << "Received: :SUX1,V0#, Response: 1, Source: MQTT" << true << ":SUX1,V0#" << "1";
+    QTest::newRow("empty reply")
+        << "Received: :XX#, Response: , Source: MQTT" << true << ":XX#" << "";
+    // the plugin's echo messages that carry no reply
+    QTest::newRow("command from another channel")
+        << "Received: :GR#, Source: OTHER" << false << "" << "";
+    QTest::newRow("rejected")
+        << "Rejected: :GR#xx, Response: 0, Source: MQTT (too long)" << false << "" << "";
+    QTest::newRow("ignored retained")
+        << "Ignored: :GR#, Source: MQTT (retained, not run)" << false << "" << "";
+    QTest::newRow("not an echo")
+        << "online" << false << "" << "";
+}
+
+void TestParsers::parseEcho()
+{
+    QFETCH(QString, message);
+    QFETCH(bool, hasReply);
+    QFETCH(QString, command);
+    QFETCH(QString, reply);
+
+    QString gotCommand, gotReply;
+    QCOMPARE(MqttClient::parseEcho(message, gotCommand, gotReply), hasReply);
+    if (hasReply) {
+        QCOMPARE(gotCommand, command);
+        QCOMPARE(gotReply, reply);
+    }
+}
+
+// The whole path for the OCS roof: echo message -> reply -> shutter status
+void TestParsers::shutterStatusFromEcho()
+{
+    QString command, reply;
+    QVERIFY(MqttClient::parseEcho("Received: :RS#, Response: i,CLOSED#, Source: MQTT", command, reply));
+    QCOMPARE(ControllerProxy::parseShutterStatus(reply), QString("Closed"));
+    QVERIFY(MqttClient::parseEcho("Received: :RS#, Response: i,OPEN#, Source: MQTT", command, reply));
+    QCOMPARE(ControllerProxy::parseShutterStatus(reply), QString("Open"));
 }
 
 QTEST_MAIN(TestParsers)

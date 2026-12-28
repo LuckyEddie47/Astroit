@@ -75,6 +75,14 @@ public:
     // Get connection state
     QMqttClient::ClientState state() const;
     
+    // Reads a reply from an MQTT plugin echo message:
+    //   "Received: <command>, Response: <reply>, Source: MQTT"
+    // The command and reply may contain commas (the OCS roof reply is "i,CLOSED#"). One
+    // trailing '#' is removed from the reply. Returns false for the plugin's other echo
+    // messages, which carry no reply: "Received: <command>, Source: OTHER" (a command from
+    // another channel), "Rejected: ..." and "Ignored: ...".
+    static bool parseEcho(const QString& message, QString& command, QString& reply);
+
     // Access underlying client (for simulator)
     QMqttClient* client() { return m_client; }
     
@@ -103,7 +111,6 @@ private:
     void processQueue();
     void sendQueuedCommand(const QString& commandKey);
     void parseResponse(const QString& response);
-    QString extractResponseValue(const QString& fullResponse);
     int extractErrorCode(const QString& response);
     void handleCommandTimeout(const QString& commandKey);
     QString interpretErrorCode(int errorCode, const QString& command);

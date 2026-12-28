@@ -2,7 +2,6 @@
 #include "Logger.h"
 #include <QDebug>
 #include <QDateTime>
-#include <QRegularExpression>
 
 namespace ObservatoryMonitor {
 
@@ -453,18 +452,20 @@ void MqttClient::sendQueuedCommand(const QString& commandKey)
 void MqttClient::parseResponse(const QString& response)
 {
     // Expected format: "Received: :DZ#, Response: 306.640#, Source: MQTT"
-    // Extract the command and response value
-    
-    QRegularExpression cmdRegex("Received:\\s*([^,]+)");
-    QRegularExpressionMatch cmdMatch = cmdRegex.match(response);
-    
-    if (!cmdMatch.hasMatch()) {
-        Logger::instance().warning(QString("MQTT: Could not parse command from response: %1").arg(response));
+    QString command;
+    QString responseValue;
+    if (!parseEcho(response, command, responseValue)) {
+        if (response.startsWith("Received:") && response.contains("Source: OTHER")) {
+            // a command another client sent; the echo carries no reply, so nothing to cache
+            Logger::instance().debug(QString("MQTT: Command from another channel: %1").arg(response));
+        } else if (response.startsWith("Rejected:") || response.startsWith("Ignored:")) {
+            Logger::instance().warning(QString("MQTT: Plugin did not run a command: %1").arg(response));
+        } else {
+            Logger::instance().warning(QString("MQTT: Could not parse echo message: %1").arg(response));
+        }
         return;
     }
-    
-    QString command = cmdMatch.captured(1).trimmed();
-    QString responseValue = extractResponseValue(response);
+
     int errorCode = extractErrorCode(responseValue);
     
     Logger::instance().debug(QString("MQTT: Parsed command='%1', response='%2', errorCode=%3")
@@ -517,17 +518,24 @@ void MqttClient::parseResponse(const QString& response)
     }
 }
 
-QString MqttClient::extractResponseValue(const QString& fullResponse)
+bool MqttClient::parseEcho(const QString& message, QString& command, QString& reply)
 {
-    // Extract value between "Response: " and next "#" or ","
-    QRegularExpression respRegex("Response:\\s*([^,#]+)#?");
-    QRegularExpressionMatch respMatch = respRegex.match(fullResponse);
-    
-    if (respMatch.hasMatch()) {
-        return respMatch.captured(1).trimmed();
-    }
-    
-    return "";
+    static const QString receivedTag = QStringLiteral("Received: ");
+    static const QString responseTag = QStringLiteral(", Response: ");
+    static const QString sourceTag = QStringLiteral(", Source: ");
+
+    if (!message.startsWith(receivedTag)) return false;
+
+    // the plugin's own separators, so commas inside the command or reply don't matter
+    qsizetype responseAt = message.indexOf(responseTag, receivedTag.size());
+    qsizetype sourceAt = message.lastIndexOf(sourceTag);
+    if (responseAt < 0 || sourceAt < responseAt) return false;
+
+    command = message.mid(receivedTag.size(), responseAt - receivedTag.size()).trimmed();
+    qsizetype replyStart = responseAt + responseTag.size();
+    reply = message.mid(replyStart, sourceAt - replyStart).trimmed();
+    if (reply.endsWith('#')) reply.chop(1);
+    return !command.isEmpty();
 }
 
 int MqttClient::extractErrorCode(const QString& response)
