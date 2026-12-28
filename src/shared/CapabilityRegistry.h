@@ -9,7 +9,7 @@
 #include <QHash>
 #include <QObject>
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 struct PropertyDefinition {
     QString name;
@@ -56,6 +56,6 @@ private:
     QHash<QString, QList<PropertyDefinition>> m_capabilities;
 };
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit
 
 #endif // CAPABILITYREGISTRY_H

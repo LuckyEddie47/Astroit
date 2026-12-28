@@ -3,7 +3,7 @@
 
 #include "ControllerListModel.h"
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 ControllerListModel::ControllerListModel(ControllerManager* manager, QObject* parent)
     : QAbstractListModel(parent)
@@ -121,4 +121,4 @@ QString ControllerListModel::statusToString(ControllerStatus status) const
     }
 }
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit

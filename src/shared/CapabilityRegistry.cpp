@@ -7,7 +7,7 @@
 #include <QDebug>
 #include <QVariant>
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 CapabilityRegistry::CapabilityRegistry(QObject* parent)
     : QObject(parent)
@@ -156,4 +156,4 @@ bool CapabilityRegistry::saveToFile(const QString& filePath, QString& errorMessa
     }
 }
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit

@@ -15,7 +15,7 @@
 #include "SimulatorConfig.h"
 #include "Logger.h"
 
-using namespace ObservatoryMonitor;
+using namespace Astroit;
 
 class MqttSimulator : public QObject
 {
@@ -230,7 +230,7 @@ int main(int argc, char *argv[])
     
     // Parse command line arguments
     QCommandLineParser parser;
-    parser.setApplicationDescription("Observatory Monitor MQTT Simulator");
+    parser.setApplicationDescription("Astroit MQTT Simulator");
     parser.addHelpOption();
     parser.addVersionOption();
     
@@ -246,7 +246,7 @@ int main(int argc, char *argv[])
         std::cerr << "Error: Configuration file not specified" << std::endl;
         std::cerr << "Usage: mqtt-simulator --config <path/to/simulator.yaml>" << std::endl;
         std::cerr << "\nExample config file location:" << std::endl;
-        std::cerr << "  ~/Data/Code/observatory-monitor/config/simulator.yaml.example" << std::endl;
+        std::cerr << "  config/simulator.yaml.example in the source tree" << std::endl;
         return 1;
     }
     
@@ -258,7 +258,7 @@ int main(int argc, char *argv[])
     if (!configFile.exists()) {
         std::cerr << "Error: Config file does not exist: " << configPath.toStdString() << std::endl;
         std::cerr << "\nTo create an example config file, copy:" << std::endl;
-        std::cerr << "  cp ~/Data/Code/observatory-monitor/config/simulator.yaml.example " 
+        std::cerr << "  cp config/simulator.yaml.example " 
                   << configPath.toStdString() << std::endl;
         return 1;
     }

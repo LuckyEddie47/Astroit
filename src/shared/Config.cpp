@@ -7,7 +7,7 @@
 #include <QDebug>
 #include <stdexcept>
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 Config::Config()
     : m_mqttTimeout(2.0)
@@ -482,4 +482,4 @@ bool Config::validateGui(QString& errorMessage) const
     return true;
 }
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit

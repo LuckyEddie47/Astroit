@@ -7,7 +7,7 @@
 #include "AbstractController.h"
 #include "Config.h"
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 // Structure to track a single controller
 struct ControllerInfo {
@@ -108,6 +108,6 @@ private:
     bool m_isPolling;
 };
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit
 
 #endif // CONTROLLERMANAGER_H

@@ -4,7 +4,7 @@
 #include "MqttController.h"
 #include "Logger.h"
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 MqttController::MqttController(const ControllerConfig& config, const BrokerConfig& broker,
                                double timeout, int reconnectInterval, QObject* parent)
@@ -178,4 +178,4 @@ void MqttController::updateDeviceState(DeviceState state)
     }
 }
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit

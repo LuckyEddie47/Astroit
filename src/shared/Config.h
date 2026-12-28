@@ -8,7 +8,7 @@
 #include <QList>
 #include <QVariantMap>
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 // Structure for MQTT broker configuration
 struct BrokerConfig {
@@ -119,6 +119,6 @@ private:
     bool validateGui(QString& errorMessage) const;
 };
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit
 
 #endif // CONFIG_H

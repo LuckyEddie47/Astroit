@@ -6,7 +6,7 @@
 #include <QFile>
 #include <QDebug>
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 SimulatorConfig::SimulatorConfig()
 {
@@ -274,4 +274,4 @@ const CommandResponse* SimulatorConfig::findResponse(const QString& prefix, cons
 	return nullptr;
 }
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit

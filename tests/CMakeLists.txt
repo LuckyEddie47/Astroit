@@ -11,7 +11,7 @@ set(CMAKE_AUTOMOC ON)
 # Test executable for Config
 add_executable(test_config test_config.cpp)
 target_link_libraries(test_config PRIVATE
-    observatory-shared
+    astroit-shared
     Qt6::Test
 )
 
@@ -21,7 +21,7 @@ add_test(NAME ConfigTests COMMAND test_config)
 # Test executable for Logger
 add_executable(test_logger test_logger.cpp)
 target_link_libraries(test_logger PRIVATE
-    observatory-shared
+    astroit-shared
     Qt6::Test
 )
 
@@ -30,7 +30,7 @@ add_test(NAME LoggerTests COMMAND test_logger)
 # Test executable for Layout
 add_executable(test_layout test_layout.cpp)
 target_link_libraries(test_layout PRIVATE
-    observatory-shared
+    astroit-shared
     Qt6::Test
 )
 
@@ -39,7 +39,7 @@ add_test(NAME LayoutTests COMMAND test_layout)
 # Test executable for LX200 reply parsers
 add_executable(test_parsers test_parsers.cpp)
 target_link_libraries(test_parsers PRIVATE
-    observatory-shared
+    astroit-shared
     Qt6::Test
 )
 
@@ -49,7 +49,7 @@ message(STATUS "Unit tests configured")
 
 add_executable(test_device_state test_device_state.cpp)
 target_link_libraries(test_device_state PRIVATE
-    observatory-shared
+    astroit-shared
     Qt6::Test
 )
 

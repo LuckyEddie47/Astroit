@@ -11,7 +11,7 @@
 #include <QObject>
 #include "ValueMappingEngine.h"
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 struct WidgetConfig {
     QString type;
@@ -111,6 +111,6 @@ private:
     QStringList m_modelSearchPaths{kModelResourceDir};
 };
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit
 
 #endif // LAYOUTCONFIG_H

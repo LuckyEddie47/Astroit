@@ -8,7 +8,7 @@
 #include <QList>
 #include "Config.h"
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 // Structure for a command/response pair
 struct CommandResponse {
@@ -55,6 +55,6 @@ private:
     QList<SimulatedController> m_controllers;
 };
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit
 
 #endif // SIMULATORCONFIG_H

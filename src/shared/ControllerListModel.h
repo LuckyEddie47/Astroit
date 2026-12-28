@@ -9,7 +9,7 @@
 #include <QHash>
 #include "ControllerManager.h"
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 class ControllerListModel : public QAbstractListModel
 {
@@ -46,6 +46,6 @@ private:
     QString statusToString(ControllerStatus status) const;
 };
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit
 
 #endif // CONTROLLERLISTMODEL_H

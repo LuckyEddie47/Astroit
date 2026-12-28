@@ -19,16 +19,16 @@ ctest --test-dir build -R LayoutTests --output-on-failure   # one suite (ConfigT
 ```
 
 Executables:
-- `./build/src/main/observatory-monitor` — GUI. Run from the repo root (see QML loading below).
+- `./build/src/main/astroit` — GUI. Run from the repo root (see QML loading below).
 - `./build/src/simulator/mqtt-simulator --config config/simulator-ocs.yaml` (or `simulator-onstepx.yaml`) — fake controller that answers commands from the YAML table and sweeps azimuth/altitude. Needs a Mosquitto broker on localhost:1883.
 
-Packaging (Linux only so far): `tools/appimage/build-appimage.sh` builds `dist/Observatory_Monitor-<version>-x86_64.AppImage` from a Release build in `build-appimage/`, using linuxdeploy plus its Qt plugin (downloaded into `build-appimage/tools/`). It installs only the `monitor` install component (binary, `packaging/linux/` desktop file and PNG icon, example config). The script gives the Qt plugin a symlinked copy of the SDK's plugin folder without `libqtiff.so`, through a qmake wrapper, because that plugin needs `libtiff.so.5`, which Mint 22 / Ubuntu 24.04 lack. The icon PNG is rendered from `packaging/linux/observatory-monitor.svg` with Inkscape (command in the SVG) and is also compiled in as the window icon (`:/icons/observatory-monitor.png`). Only the PNG is installed, because linuxdeploy otherwise picks the SVG for the AppImage icon and appimagetool rejects it. This machine has AppImageLauncher, which intercepts AppImage launches: set `APPIMAGELAUNCHER_DISABLE=1` to run one directly.
+Packaging (Linux only so far): `tools/appimage/build-appimage.sh` builds `dist/Astroit-<version>-x86_64.AppImage` from a Release build in `build-appimage/`, using linuxdeploy plus its Qt plugin (downloaded into `build-appimage/tools/`). It installs only the `monitor` install component (binary, `packaging/linux/` desktop file and PNG icon, example config). The script gives the Qt plugin a symlinked copy of the SDK's plugin folder without `libqtiff.so`, through a qmake wrapper, because that plugin needs `libtiff.so.5`, which Mint 22 / Ubuntu 24.04 lack. The icon PNG is rendered from `packaging/linux/astroit.svg` with Inkscape (command in the SVG) and is also compiled in as the window icon (`:/icons/astroit.png`). Only the PNG is installed, because linuxdeploy otherwise picks the SVG for the AppImage icon and appimagetool rejects it. This machine has AppImageLauncher, which intercepts AppImage launches: set `APPIMAGELAUNCHER_DISABLE=1` to run one directly.
 
-New tests: add a `test_*.cpp` (Qt Test, `QTEST_MAIN`) and register it with `add_executable`/`add_test` in `tests/CMakeLists.txt`; link `observatory-shared`.
+New tests: add a `test_*.cpp` (Qt Test, `QTEST_MAIN`) and register it with `add_executable`/`add_test` in `tests/CMakeLists.txt`; link `astroit-shared`.
 
 ## Architecture
 
-Three CMake targets: `observatory-shared` (static lib, `src/shared/`, Qt Core/Mqtt + yaml-cpp, no QML/GUI deps beyond Qt6::Gui), `observatory-monitor` (`src/main/`), `mqtt-simulator` (`src/simulator/`, single file). Everything is in namespace `ObservatoryMonitor`.
+Three CMake targets: `astroit-shared` (static lib, `src/shared/`, Qt Core/Mqtt + yaml-cpp, no QML/GUI deps beyond Qt6::Gui), `astroit` (`src/main/`), `mqtt-simulator` (`src/simulator/`, single file). Everything is in namespace `Astroit`.
 
 **Data flow:** `Config` (YAML) → `ControllerManager` creates one `MqttController` (implements `AbstractController`) per enabled controller, each owning an `MqttClient` → `ControllerPoller` periodically sends commands (Application starts it with `startPolling(1000, 5000)`) → responses cached as `CachedValue` and emitted via `dataUpdated(command, value)` → exposed to QML through `ControllerProxy` (per controller) and `ControllerListModel` (QAbstractListModel).
 
@@ -36,7 +36,7 @@ Three CMake targets: `observatory-shared` (static lib, `src/shared/`, Qt Core/Mq
 
 **Application (`src/main/Application.cpp`)** is the composition root: sets up paths, loads config/capabilities/layout, sets up logging, registers QML types and context properties, then connects and starts polling. QML context properties: `app`, `caps` (CapabilityRegistry), `layout` (LayoutConfig), `valueMappingEngine`, `controllerModel`. Persist changes through `app.saveConfig()` / `app.saveLayout()`.
 
-**Runtime files** live in `QStandardPaths::AppConfigLocation` (`~/.config/observatory-monitor/`): `config.yaml` (see `config/config.yaml.example`), `capabilities.yaml` (written with defaults from `CapabilityRegistry::setDefaults()` if missing), `layout.yaml`. Logs go to `/var/log/observatory-monitor` if writable, else `<AppDataLocation>/logs`; `Logger` is a singleton with size-capped rotation.
+**Runtime files** live in `QStandardPaths::AppConfigLocation` (`~/.config/astroit/`): `config.yaml` (see `config/config.yaml.example`), `capabilities.yaml` (written with defaults from `CapabilityRegistry::setDefaults()` if missing), `layout.yaml`. Logs go to `/var/log/astroit` if writable, else `<AppDataLocation>/logs`; `Logger` is a singleton with size-capped rotation.
 
 **Dashboard / scene builder** (plan in `docs/ROADMAP_GUI_BUILDER.md`):
 - `CapabilityRegistry` lists known properties per controller type; widgets and scene nodes bind to a `propertyLink` string of the form `"<ControllerType>.<Property>"`.
@@ -44,11 +44,11 @@ Three CMake targets: `observatory-shared` (static lib, `src/shared/`, Qt Core/Mq
 - `ValueMappingEngine::mapValue` does linear min/max scaling and binary state mapping.
 - QML side: `Dashboard.qml` + `widgets/` (Analog/Binary/Numeric), `SceneComposer.qml` / `SceneNode.qml` / `SceneGizmo.qml` / `SceneInspector.qml` for the 3D editor (toggled by `app.editorMode`).
 
-**QML loading:** `Application::setupQml` tries the filesystem first (`<bindir>/../resources/qml/main.qml`, `resources/qml/main.qml`, `../resources/qml/main.qml`) before the compiled-in copy at `qrc:/qt/qml/ObservatoryMonitor/resources/qml/main.qml` (`LayoutConfig::kModelResourceDir`). Scene models such as `Dome.qml` are resolved relative to whichever folder `main.qml` came from, and the layout check looks there too. The first of those is `build/src/resources/qml/`, a copy of `resources/qml/` that `qt_add_qml_module` refreshes on each build, so the GUI keeps loading the old QML until `cmake --build build` has run after an edit. Any **new QML file or model/mesh asset must also be added to `qt_add_qml_module` in `src/main/CMakeLists.txt`** to be in the qrc build. Likewise new shared `.cpp` files must be listed in `src/shared/CMakeLists.txt`.
+**QML loading:** `Application::setupQml` tries the filesystem first (`<bindir>/../resources/qml/main.qml`, `resources/qml/main.qml`, `../resources/qml/main.qml`) before the compiled-in copy at `qrc:/qt/qml/Astroit/resources/qml/main.qml` (`LayoutConfig::kModelResourceDir`). Scene models such as `Dome.qml` are resolved relative to whichever folder `main.qml` came from, and the layout check looks there too. The first of those is `build/src/resources/qml/`, a copy of `resources/qml/` that `qt_add_qml_module` refreshes on each build, so the GUI keeps loading the old QML until `cmake --build build` has run after an edit. Any **new QML file or model/mesh asset must also be added to `qt_add_qml_module` in `src/main/CMakeLists.txt`** to be in the qrc build. Likewise new shared `.cpp` files must be listed in `src/shared/CMakeLists.txt`.
 
 ## Notes
 
 - `.zencoder/rules/roadmap.md` tracks project phases; remaining open item there is user-configurable panel backgrounds/layouts. Known tech debt: raw `new` in `MqttClient`.
 - `config/logs/` holds log files from earlier runs; it is git-ignored, not source.
-- Qt policy `QTP0004` is deliberately `OLD` (CMake prints a deprecation warning). `NEW` generates `qmldir` files with `prefer :/qt/qml/ObservatoryMonitor/` in `build/src/resources/qml/`, which breaks type lookup (e.g. `ShutterStatus unavailable`) because the QML lives outside `src/main/`, and defeats loading QML from disk. Moving to `NEW` needs the QML moved under the module directory. If you flip it back, delete those generated `qmldir` files from the build dir.
+- Qt policy `QTP0004` is deliberately `OLD` (CMake prints a deprecation warning). `NEW` generates `qmldir` files with `prefer :/qt/qml/Astroit/` in `build/src/resources/qml/`, which breaks type lookup (e.g. `ShutterStatus unavailable`) because the QML lives outside `src/main/`, and defeats loading QML from disk. Moving to `NEW` needs the QML moved under the module directory. If you flip it back, delete those generated `qmldir` files from the build dir.
 - In QML, `caps`, `layout`, `valueMappingEngine` and `controllerModel` are top-level context properties, not members of `app`.

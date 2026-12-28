@@ -5,7 +5,7 @@
 #include <QRegularExpression>
 #include <algorithm>
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 ValueMappingEngine::ValueMappingEngine(QObject* parent)
     : QObject(parent)
@@ -67,4 +67,4 @@ double ValueMappingEngine::mapLinear(double value, double inMin, double inMax, d
     return t * (outMax - outMin) + outMin;
 }
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit

@@ -11,7 +11,7 @@ ApplicationWindow {
     width: 1024
     height: 768
     visible: true
-    title: qsTr("Observatory Monitor")
+    title: qsTr("Astroit")
 
     // Controls (header, footer, labels, buttons, fields) take their colours from this palette,
     // so they match app.darkTheme rather than whatever palette the platform supplies
@@ -114,7 +114,7 @@ ApplicationWindow {
             anchors.fill: parent
             anchors.margins: 5
             Label {
-                text: qsTr("Observatory Monitor")
+                text: qsTr("Astroit")
                 font.bold: true
                 font.pixelSize: 16
                 Layout.leftMargin: 10

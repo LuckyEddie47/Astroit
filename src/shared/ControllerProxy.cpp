@@ -4,7 +4,7 @@
 #include "ControllerProxy.h"
 #include <QRegularExpression>
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 ControllerProxy::ControllerProxy(const QString& name, ControllerManager* manager, QObject* parent)
     : QObject(parent)
@@ -191,4 +191,4 @@ QString ControllerProxy::parsePierSide(const QString& value)
     return "Unknown";
 }
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit

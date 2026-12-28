@@ -2,7 +2,7 @@
 <!-- SPDX-FileCopyrightText: 2026 Ed Lee -->
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Astroit icon: an observatory dome and telescope, with signal arcs for the IoT side.
-     Render the PNG with: inkscape -w 256 -h 256 -o observatory-monitor.png observatory-monitor.svg -->
+     Render the PNG with: inkscape -w 256 -h 256 -o astroit.png astroit.svg -->
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <defs>
     <linearGradient id="domeG" x1="0" y1="0" x2="1" y2="1">

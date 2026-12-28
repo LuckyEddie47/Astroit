@@ -5,7 +5,7 @@
 #include "Logger.h"
 #include <QDebug>
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 ControllerPoller::ControllerPoller(const QString& name, const QString& type, MqttClient* mqttClient, QObject* parent)
     : QObject(parent)
@@ -268,4 +268,4 @@ int ControllerPoller::getStaleThreshold(const QString& command) const
     return pollInterval * m_staleDataMultiplier;
 }
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit

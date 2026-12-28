@@ -1,7 +1,7 @@
-# Copilot Instructions for Observatory Monitor
+# Copilot Instructions for Astroit
 
 ## Project Overview
-- **Observatory Monitor** is a cross-platform Qt6/C++ application for monitoring astronomical observatory equipment via MQTT.
+- **Astroit** is a cross-platform Qt6/C++ application for monitoring astronomical observatory equipment via MQTT.
 - Main components:
   - **Main GUI** (`src/main/`): QML-based dashboard, entry point is `main.cpp` and `Application.h/cpp`.
   - **Shared Library** (`src/shared/`): Core logic, configuration, MQTT, logging, controller management.

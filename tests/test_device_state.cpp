@@ -5,7 +5,7 @@
 #include "MqttController.h"
 #include "ControllerManager.h"
 
-using namespace ObservatoryMonitor;
+using namespace Astroit;
 
 // Device online/offline state from the MQTT plugin's <prefix>/status topic
 class TestDeviceState : public QObject

@@ -9,7 +9,7 @@
 #include "ControllerPoller.h"
 #include "Config.h"
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 class MqttController : public AbstractController
 {
@@ -64,6 +64,6 @@ private:
     DeviceState m_deviceState;
 };
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit
 
 #endif // MQTTCONTROLLER_H

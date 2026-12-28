@@ -8,7 +8,7 @@ add_executable(mqtt-simulator
 )
 
 target_link_libraries(mqtt-simulator PRIVATE
-    observatory-shared
+    astroit-shared
     Qt6::Core
     Qt6::Mqtt
 )

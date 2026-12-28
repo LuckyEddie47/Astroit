@@ -5,7 +5,7 @@
 #include "MqttController.h"
 #include "Logger.h"
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 ControllerManager::ControllerManager(QObject* parent)
     : QObject(parent)
@@ -325,4 +325,4 @@ void ControllerManager::onControllerPollError(const QString& command, const QStr
 
 QString ControllerManager::getControllerNameFromSender() const { return QString(); }
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit

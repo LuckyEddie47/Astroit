@@ -1,6 +1,6 @@
 # Roadmap: Modular Dashboard & Scene Builder
 
-This document outlines the implementation plan for transitioning the Observatory Monitor into a customizable dashboard and 3D scene builder.
+This document outlines the implementation plan for transitioning the Astroit into a customizable dashboard and 3D scene builder.
 
 ## Core Architectural Principles
 - **YAML-Based**: All layouts and scenes are persisted in human-readable YAML.

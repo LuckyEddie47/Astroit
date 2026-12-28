@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 Ed Lee
 # SPDX-License-Identifier: GPL-3.0-only
-# Build an x86_64 AppImage of observatory-monitor.
+# Build an x86_64 AppImage of astroit.
 #
 #   tools/appimage/build-appimage.sh            # from the repo root (or anywhere)
 #
@@ -47,13 +47,13 @@ cmake -S "$REPO" -B "$BUILD_DIR" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_PREFIX_PATH="$QT_DIR" \
     -DCMAKE_INSTALL_PREFIX=/usr
-cmake --build "$BUILD_DIR" --target observatory-monitor
+cmake --build "$BUILD_DIR" --target astroit
 
 rm -rf "$APPDIR"
 # only the monitor: the simulator is a dev tool, and an AppImage runs one program
 DESTDIR="$APPDIR" cmake --install "$BUILD_DIR" --component monitor
 
-VERSION=$(sed -n 's/^project(ObservatoryMonitor VERSION \([0-9.]*\).*/\1/p' "$REPO/CMakeLists.txt")
+VERSION=$(sed -n 's/^project(Astroit VERSION \([0-9.]*\).*/\1/p' "$REPO/CMakeLists.txt")
 
 # --- bundle and pack ----------------------------------------------------------------
 mkdir -p "$OUT_DIR"
@@ -81,11 +81,11 @@ export LINUXDEPLOY_OUTPUT_VERSION="$VERSION"
 
 linuxdeploy-x86_64.AppImage \
     --appdir "$APPDIR" \
-    --executable "$APPDIR/usr/bin/observatory-monitor" \
-    --desktop-file "$APPDIR/usr/share/applications/observatory-monitor.desktop" \
-    --icon-file "$APPDIR/usr/share/icons/hicolor/256x256/apps/observatory-monitor.png" \
+    --executable "$APPDIR/usr/bin/astroit" \
+    --desktop-file "$APPDIR/usr/share/applications/astroit.desktop" \
+    --icon-file "$APPDIR/usr/share/icons/hicolor/256x256/apps/astroit.png" \
     --plugin qt \
     --output appimage
 
 echo
-ls -l "$OUT_DIR"/Observatory_Monitor-"$VERSION"-x86_64.AppImage
+ls -l "$OUT_DIR"/Astroit-"$VERSION"-x86_64.AppImage

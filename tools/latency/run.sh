@@ -22,7 +22,7 @@ cond_load() {   # label rate
 }
 
 echo "$(date +%T) A idle";        measure A_idle
-echo "$(date +%T) B monitor";     ( cd "$REPO" && QT_QPA_PLATFORM=offscreen timeout $LOADSECS ./build/src/main/observatory-monitor >/dev/null 2>&1 ) &
+echo "$(date +%T) B monitor";     ( cd "$REPO" && QT_QPA_PLATFORM=offscreen timeout $LOADSECS ./build/src/main/astroit >/dev/null 2>&1 ) &
                                   pause 3; measure B_monitor; wait; echo "B_monitor: monitor polling" >> "$OUT/loads.txt"
 echo "$(date +%T) C1 10/s";       cond_load C1_10ps 10
 echo "$(date +%T) C2 25/s";       cond_load C2_25ps 25

@@ -5,7 +5,7 @@
 #include "ControllerProxy.h"
 #include "MqttClient.h"
 
-using namespace ObservatoryMonitor;
+using namespace Astroit;
 
 // Replies marked "real" were captured from the OnStepX mount (OnStepG11) and the
 // OCS controller (Triangulum) on 2026-12-27.

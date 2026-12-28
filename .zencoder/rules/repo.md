@@ -3,10 +3,10 @@ description: Repository Information Overview
 alwaysApply: true
 ---
 
-# Observatory Monitor Information
+# Astroit Information
 
 ## Repository Summary
-Observatory Monitor is a cross-platform Qt6/C++ application designed for monitoring astronomical observatory equipment via MQTT. It provides a 3D visualization of the observatory components (Dome, Pier, Mount, Tube) and synchronizes their movements with real-time telemetry received via MQTT topics.
+Astroit is a cross-platform Qt6/C++ application designed for monitoring astronomical observatory equipment via MQTT. It provides a 3D visualization of the observatory components (Dome, Pier, Mount, Tube) and synchronizes their movements with real-time telemetry received via MQTT topics.
 
 ## Repository Structure
 The project is organized into a shared library and two executable components:
@@ -18,13 +18,13 @@ The project is organized into a shared library and two executable components:
 - **config**: Example configuration files and local log storage.
 
 ### Main Repository Components
-- **observatory-shared**: Common utilities, MQTT communication, and data models.
-- **observatory-monitor**: The graphical user interface for monitoring.
+- **astroit-shared**: Common utilities, MQTT communication, and data models.
+- **astroit**: The graphical user interface for monitoring.
 - **mqtt-simulator**: A command-line tool to simulate equipment behavior for testing.
 
 ## Projects
 
-### observatory-shared (Shared Library)
+### astroit-shared (Shared Library)
 **Configuration File**: `src/shared/CMakeLists.txt`
 
 #### Language & Runtime
@@ -38,7 +38,7 @@ The project is organized into a shared library and two executable components:
 - Qt6 (Core, Mqtt)
 - yaml-cpp (v0.8.0+)
 
-### observatory-monitor (Main Application)
+### astroit (Main Application)
 **Configuration File**: `src/main/CMakeLists.txt`
 
 #### Language & Runtime
@@ -48,7 +48,7 @@ The project is organized into a shared library and two executable components:
 
 #### Dependencies
 **Main Dependencies**:
-- observatory-shared
+- astroit-shared
 - Qt6 (Qml, Quick, QuickControls2, Quick3D)
 
 #### Build & Installation
@@ -61,7 +61,7 @@ make -j$(nproc)
 #### Main Files & Resources
 - **Entry Point**: `src/main/main.cpp`
 - **Main QML**: `resources/qml/main.qml`
-- **Configuration**: `~/.config/observatory-monitor/config.yaml`
+- **Configuration**: `~/.config/astroit/config.yaml`
 
 ### mqtt-simulator (Simulator Utility)
 **Configuration File**: `src/simulator/CMakeLists.txt`
@@ -73,7 +73,7 @@ make -j$(nproc)
 
 #### Dependencies
 **Main Dependencies**:
-- observatory-shared
+- astroit-shared
 - Qt6 (Core, Mqtt)
 
 #### Build & Installation

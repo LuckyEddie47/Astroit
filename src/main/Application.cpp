@@ -37,24 +37,24 @@ QString qmlDirectory()
     for (const QString& fb : qmlFileFallbacks()) {
         if (QFile::exists(fb)) return QFileInfo(fb).absolutePath();
     }
-    return ObservatoryMonitor::LayoutConfig::kModelResourceDir;
+    return Astroit::LayoutConfig::kModelResourceDir;
 }
 
 } // namespace
 #endif
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 Application::Application(int& argc, char** argv)
     : m_app(argc, argv)
     , m_controllerListModel(nullptr)
 {
-    QCoreApplication::setApplicationName("observatory-monitor");
-    QCoreApplication::setApplicationVersion(OBSERVATORY_MONITOR_VERSION);
-    // matches packaging/linux/observatory-monitor.desktop, so Wayland shells find the icon
-    QGuiApplication::setDesktopFileName("observatory-monitor");
-    const QIcon icon(":/icons/observatory-monitor.png");
-    if (icon.isNull()) qWarning("Application icon :/icons/observatory-monitor.png not found");
+    QCoreApplication::setApplicationName("astroit");
+    QCoreApplication::setApplicationVersion(ASTROIT_VERSION);
+    // matches packaging/linux/astroit.desktop, so Wayland shells find the icon
+    QGuiApplication::setDesktopFileName("astroit");
+    const QIcon icon(":/icons/astroit.png");
+    if (icon.isNull()) qWarning("Application icon :/icons/astroit.png not found");
     QGuiApplication::setWindowIcon(icon);
     // darkTheme follows the desktop while the theme is "System"
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this] {
@@ -254,19 +254,22 @@ void Application::updateBrokerConfig()
 
 bool Application::initialize()
 {
-    qmlRegisterType<ControllerProxy>("ObservatoryMonitor", 1, 0, "ControllerProxy");
-    qmlRegisterUncreatableType<CapabilityRegistry>("ObservatoryMonitor", 1, 0, "CapabilityRegistry", "Access through app.caps");
-    qmlRegisterUncreatableType<LayoutConfig>("ObservatoryMonitor", 1, 0, "LayoutConfig", "Access through app.layout");
-    qmlRegisterUncreatableType<ValueMappingEngine>("ObservatoryMonitor", 1, 0, "ValueMappingEngine", "Access through app.valueMappingEngine");
+    qmlRegisterType<ControllerProxy>("Astroit", 1, 0, "ControllerProxy");
+    qmlRegisterUncreatableType<CapabilityRegistry>("Astroit", 1, 0, "CapabilityRegistry", "Access through app.caps");
+    qmlRegisterUncreatableType<LayoutConfig>("Astroit", 1, 0, "LayoutConfig", "Access through app.layout");
+    qmlRegisterUncreatableType<ValueMappingEngine>("Astroit", 1, 0, "ValueMappingEngine", "Access through app.valueMappingEngine");
 
     if (!setupPaths()) return false;
     if (!loadConfiguration()) return false;
     if (!setupLogger()) return false;
 
     Logger::instance().info("=================================================");
-    Logger::instance().info("Observatory Monitor starting...");
+    Logger::instance().info("Astroit starting...");
     Logger::instance().info(QString("Qt version: %1").arg(QT_VERSION_STR));
     Logger::instance().info("=================================================");
+    if (!m_migratedFrom.isEmpty())
+        Logger::instance().info(QString("Copied settings from %1 to %2 (the app was renamed from observatory-monitor)")
+                                .arg(m_migratedFrom, m_configDir));
 
     setupControllers();
     setupQml();
@@ -286,12 +289,12 @@ bool Application::setupPaths()
 
 #ifdef Q_OS_LINUX
     if (getuid() == 0) {
-        m_logDir = "/var/log/observatory-monitor";
+        m_logDir = "/var/log/astroit";
     } else {
-        QDir varLogDir("/var/log/observatory-monitor");
-        QFileInfo varLogInfo("/var/log/observatory-monitor");
+        QDir varLogDir("/var/log/astroit");
+        QFileInfo varLogInfo("/var/log/astroit");
         if (varLogDir.exists() && varLogInfo.isWritable()) {
-            m_logDir = "/var/log/observatory-monitor";
+            m_logDir = "/var/log/astroit";
         } else {
             m_logDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/logs";
         }
@@ -301,6 +304,19 @@ bool Application::setupPaths()
 #endif
 
     QDir dir;
+    // The app was called observatory-monitor before it became Astroit. On the first run
+    // after that, copy the old settings across; the old folder is left as it was.
+    if (!dir.exists(m_configDir)) {
+        const QString legacyDir = QFileInfo(m_configDir).dir().filePath("observatory-monitor");
+        if (QFileInfo(legacyDir).isDir() && dir.mkpath(m_configDir)) {
+            for (const QString& name : {"config.yaml", "layout.yaml", "capabilities.yaml"}) {
+                const QString from = legacyDir + "/" + name;
+                if (QFile::exists(from) && !QFile::copy(from, m_configDir + "/" + name))
+                    std::cerr << "Failed to copy " << from.toStdString() << std::endl;
+            }
+            m_migratedFrom = legacyDir;
+        }
+    }
     if (!dir.exists(m_configDir)) {
         if (!dir.mkpath(m_configDir)) {
             std::cerr << "Failed to create config directory: " << m_configDir.toStdString() << std::endl;
@@ -486,4 +502,4 @@ void Application::setupQml()
     });
 }
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit

@@ -5,6 +5,6 @@
 
 int main(int argc, char *argv[])
 {
-    ObservatoryMonitor::Application app(argc, argv);
+    Astroit::Application app(argc, argv);
     return app.exec();
 }

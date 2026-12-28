@@ -5,7 +5,7 @@
 #include "LayoutConfig.h"
 #include "CapabilityRegistry.h"
 
-using namespace ObservatoryMonitor;
+using namespace Astroit;
 
 class TestLayout : public QObject
 {

@@ -11,7 +11,7 @@
 #include <QDateTime>
 #include "ControllerManager.h"
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 class ControllerProxy : public QObject
 {
@@ -95,6 +95,6 @@ private:
     QStringList m_receivedCommands;
 };
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit
 
 #endif // CONTROLLERPROXY_H

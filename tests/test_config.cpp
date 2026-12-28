@@ -5,7 +5,7 @@
 #include <QTemporaryFile>
 #include "Config.h"
 
-using namespace ObservatoryMonitor;
+using namespace Astroit;
 
 class TestConfig : public QObject
 {

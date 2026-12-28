@@ -8,7 +8,7 @@
 #include <QDebug>
 #include "Logger.h"
 
-using namespace ObservatoryMonitor;
+using namespace Astroit;
 
 class TestLogger : public QObject
 {
@@ -104,7 +104,7 @@ void TestLogger::testLogLevels()
     logger.critical("Critical message");
     
     // Get log path BEFORE shutdown
-    QString logPath = m_tempDir->path() + "/observatory-monitor_" + 
+    QString logPath = m_tempDir->path() + "/astroit_" + 
                      QDate::currentDate().toString("yyyy-MM-dd") + ".log";
     
     qDebug() << "TEST: Shutting down logger...";
@@ -148,7 +148,7 @@ void TestLogger::testDebugLogging()
     logger.info("Info message");
     
     // Get log path BEFORE shutdown
-    QString debugLogPath = m_tempDir->path() + "/observatory-monitor_" + 
+    QString debugLogPath = m_tempDir->path() + "/astroit_" + 
                           QDate::currentDate().toString("yyyy-MM-dd") + "_debug.log";
     
     qDebug() << "TEST: Shutting down logger...";
@@ -180,7 +180,7 @@ void TestLogger::testFileCreation()
     
     logger.info("Test message");
     
-    QString expectedPath = m_tempDir->path() + "/observatory-monitor_" + 
+    QString expectedPath = m_tempDir->path() + "/astroit_" + 
                           QDate::currentDate().toString("yyyy-MM-dd") + ".log";
     
     QCOMPARE(logger.userLogPath(), expectedPath);
@@ -238,7 +238,7 @@ void TestLogger::testConcurrentLogging()
     logger.error("Message 3");
     
     // Get log path BEFORE shutdown
-    QString logPath = m_tempDir->path() + "/observatory-monitor_" + 
+    QString logPath = m_tempDir->path() + "/astroit_" + 
                      QDate::currentDate().toString("yyyy-MM-dd") + ".log";
     
     qDebug() << "TEST: Shutting down logger...";

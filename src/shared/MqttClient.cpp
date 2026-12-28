@@ -6,7 +6,7 @@
 #include <QDebug>
 #include <QDateTime>
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 MqttClient::MqttClient(QObject* parent)
     : QObject(parent)
@@ -597,4 +597,4 @@ QString MqttClient::interpretErrorCode(int errorCode, const QString& command)
     return QString("Unknown error code %1").arg(errorCode);
 }
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit

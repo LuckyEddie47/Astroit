@@ -8,7 +8,7 @@
 #include <QVariant>
 #include <QObject>
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 struct MappingDefinition {
     QString type; // "linear", "binary", "none"
@@ -39,6 +39,6 @@ private:
     static double mapLinear(double value, double inMin, double inMax, double outMin, double outMax);
 };
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit
 
 #endif // VALUEMAPPINGENGINE_H

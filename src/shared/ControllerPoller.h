@@ -12,7 +12,7 @@
 #include "MqttClient.h"
 #include "Types.h"
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 class ControllerPoller : public QObject
 {
@@ -96,6 +96,6 @@ private:
     bool m_paused;
 };
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit
 
 #endif // CONTROLLERPOLLER_H

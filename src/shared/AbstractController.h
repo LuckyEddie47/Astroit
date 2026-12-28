@@ -9,7 +9,7 @@
 #include <functional>
 #include "Types.h"
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 // Callback type for command responses
 // Parameters: command, response, success, errorCode
@@ -72,6 +72,6 @@ protected:
     QString m_type;
 };
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit
 
 #endif // ABSTRACTCONTROLLER_H

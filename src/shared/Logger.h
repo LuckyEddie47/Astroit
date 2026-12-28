@@ -11,7 +11,7 @@
 #include <QDateTime>
 #include <QtMessageHandler>
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 // Log levels
 enum class LogLevel {
@@ -97,6 +97,6 @@ private:
     bool m_initialized;
 };
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit
 
 #endif // LOGGER_H

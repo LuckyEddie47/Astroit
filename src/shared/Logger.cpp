@@ -7,7 +7,7 @@
 #include <QDateTime>
 #include <iostream>
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 Logger::Logger()
     : m_debugEnabled(false)
@@ -105,7 +105,7 @@ bool Logger::openLogFiles()
     QString dateStr = m_currentDate.toString("yyyy-MM-dd");
     
     // User log file
-    QString userLogPath = m_logDir + "/observatory-monitor_" + dateStr + ".log";
+    QString userLogPath = m_logDir + "/astroit_" + dateStr + ".log";
     m_userLogFile.setFileName(userLogPath);
     if (!m_userLogFile.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) {
         std::cerr << "Failed to open user log file: " 
@@ -116,7 +116,7 @@ bool Logger::openLogFiles()
     
     // Debug log file (if enabled)
     if (m_debugEnabled) {
-        QString debugLogPath = m_logDir + "/observatory-monitor_" + dateStr + "_debug.log";
+        QString debugLogPath = m_logDir + "/astroit_" + dateStr + "_debug.log";
         m_debugLogFile.setFileName(debugLogPath);
         if (!m_debugLogFile.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) {
             std::cerr << "Failed to open debug log file: " 
@@ -166,8 +166,8 @@ void Logger::enforceMaxTotalSize()
     }
     
     // Get all log files sorted by modification time (oldest first)
-    QList<QString> userLogs = getLogFiles("observatory-monitor_*[0-9].log");
-    QList<QString> debugLogs = getLogFiles("observatory-monitor_*_debug.log");
+    QList<QString> userLogs = getLogFiles("astroit_*[0-9].log");
+    QList<QString> debugLogs = getLogFiles("astroit_*_debug.log");
     
     QList<QPair<QString, QDateTime>> allLogs;
     
@@ -248,8 +248,8 @@ QList<QString> Logger::getLogFiles(const QString& pattern)
 
 qint64 Logger::getTotalLogSize()
 {
-    QList<QString> userLogs = getLogFiles("observatory-monitor_*.log");
-    QList<QString> debugLogs = getLogFiles("observatory-monitor_*_debug.log");
+    QList<QString> userLogs = getLogFiles("astroit_*.log");
+    QList<QString> debugLogs = getLogFiles("astroit_*_debug.log");
     
     qint64 total = 0;
     
@@ -362,7 +362,7 @@ QString Logger::userLogPath() const
     }
     
     QString dateStr = m_currentDate.toString("yyyy-MM-dd");
-    return m_logDir + "/observatory-monitor_" + dateStr + ".log";
+    return m_logDir + "/astroit_" + dateStr + ".log";
 }
 
 QString Logger::debugLogPath() const
@@ -372,7 +372,7 @@ QString Logger::debugLogPath() const
     }
     
     QString dateStr = m_currentDate.toString("yyyy-MM-dd");
-    return m_logDir + "/observatory-monitor_" + dateStr + "_debug.log";
+    return m_logDir + "/astroit_" + dateStr + "_debug.log";
 }
 
 void Logger::messageHandler(QtMsgType type, const QMessageLogContext& context, const QString& msg)
@@ -426,4 +426,4 @@ void Logger::messageHandler(QtMsgType type, const QMessageLogContext& context, c
     }
 }
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit

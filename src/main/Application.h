@@ -14,7 +14,7 @@
 #include "ControllerListModel.h"
 #include "ControllerProxy.h"
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 class Application : public QObject
 {
@@ -44,7 +44,7 @@ public:
 
     int exec();
 
-    Q_INVOKABLE ObservatoryMonitor::ControllerProxy* getController(const QString& name);
+    Q_INVOKABLE Astroit::ControllerProxy* getController(const QString& name);
     Q_INVOKABLE void saveConfig();
     Q_INVOKABLE void saveLayout();
 
@@ -120,6 +120,7 @@ private:
     QQmlApplicationEngine m_engine;
     
     QString m_configDir;
+    QString m_migratedFrom;   // settings folder copied from on first run after the rename, if any
     QString m_configPath;
     QString m_layoutPath;
     QString m_capsPath;
@@ -136,6 +137,6 @@ private:
     bool m_editorMode = false;
 };
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit
 
 #endif // APPLICATION_H

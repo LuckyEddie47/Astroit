@@ -15,7 +15,7 @@
 #include <QMqttMessage>
 #include <functional>
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 // Callback type for command responses
 // Parameters: command, response, success, errorCode
@@ -142,6 +142,6 @@ private:
     bool m_autoReconnect;
 };
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit
 
 #endif // MQTTCLIENT_H

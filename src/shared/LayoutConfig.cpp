@@ -10,10 +10,10 @@
 #include <QDir>
 #include <QDebug>
 
-namespace ObservatoryMonitor {
+namespace Astroit {
 
 // qt_add_qml_module stores resources/qml/*.qml here (see the generated .qrc)
-const QString LayoutConfig::kModelResourceDir = QStringLiteral(":/qt/qml/ObservatoryMonitor/resources/qml");
+const QString LayoutConfig::kModelResourceDir = QStringLiteral(":/qt/qml/Astroit/resources/qml");
 
 bool LayoutConfig::modelExists(const QString& model) const
 {
@@ -562,4 +562,4 @@ bool LayoutConfig::validate(const CapabilityRegistry* caps, QString& errorMessag
     return true;
 }
 
-} // namespace ObservatoryMonitor
+} // namespace Astroit

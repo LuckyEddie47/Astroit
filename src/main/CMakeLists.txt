@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 # Main application executable
-qt_add_executable(observatory-monitor
+qt_add_executable(astroit
     main.cpp
     Application.cpp
     Application.h
 )
 
-qt_add_qml_module(observatory-monitor
-    URI ObservatoryMonitor
+qt_add_qml_module(astroit
+    URI Astroit
     VERSION 1.0
     QML_FILES
         ../../resources/qml/main.qml
@@ -40,8 +40,8 @@ qt_add_qml_module(observatory-monitor
         ../../resources/qml/meshes/tube_mesh.mesh
 )
 
-target_link_libraries(observatory-monitor PRIVATE
-    observatory-shared
+target_link_libraries(astroit PRIVATE
+    astroit-shared
     Qt6::Qml
     Qt6::Quick
     Qt6::QuickControls2
@@ -49,19 +49,19 @@ target_link_libraries(observatory-monitor PRIVATE
 )
 
 # window icon, so it shows without an installed desktop file too
-qt_add_resources(observatory-monitor "app_icon"
+qt_add_resources(astroit "app_icon"
     PREFIX "/icons"
     BASE ../../packaging/linux
-    FILES ../../packaging/linux/observatory-monitor.png
+    FILES ../../packaging/linux/astroit.png
 )
 
-target_compile_definitions(observatory-monitor PRIVATE
-    OBSERVATORY_MONITOR_VERSION="${PROJECT_VERSION}"
+target_compile_definitions(astroit PRIVATE
+    ASTROIT_VERSION="${PROJECT_VERSION}"
 )
 
 # Install
 include(GNUInstallDirs)
-install(TARGETS observatory-monitor
+install(TARGETS astroit
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     COMPONENT monitor
 )
@@ -69,14 +69,14 @@ install(TARGETS observatory-monitor
 if(UNIX AND NOT APPLE)
     # desktop integration, also used by tools/appimage/build-appimage.sh
     set(PACKAGING_DIR ${PROJECT_SOURCE_DIR}/packaging/linux)
-    install(FILES ${PACKAGING_DIR}/observatory-monitor.desktop
+    install(FILES ${PACKAGING_DIR}/astroit.desktop
         DESTINATION ${CMAKE_INSTALL_DATADIR}/applications COMPONENT monitor)
-    # observatory-monitor.png is rendered from observatory-monitor.svg (the command is in the SVG);
+    # astroit.png is rendered from astroit.svg (the command is in the SVG);
     # only the PNG is installed, as appimagetool needs a PNG for the AppImage's own icon
-    install(FILES ${PACKAGING_DIR}/observatory-monitor.png
+    install(FILES ${PACKAGING_DIR}/astroit.png
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps COMPONENT monitor)
     install(FILES ${PROJECT_SOURCE_DIR}/config/config.yaml.example
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/observatory-monitor COMPONENT monitor)
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/astroit COMPONENT monitor)
     install(FILES ${PROJECT_SOURCE_DIR}/LICENSE
         DESTINATION ${CMAKE_INSTALL_DOCDIR} COMPONENT monitor)
 endif()

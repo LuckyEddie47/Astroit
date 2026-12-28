@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Observatory Monitor
+Name=Astroit
 GenericName=Observatory equipment monitor
 Comment=Monitor OCS observatory controllers and OnStepX mounts over MQTT
-Exec=observatory-monitor
-Icon=observatory-monitor
+Exec=astroit
+Icon=astroit
 Terminal=false
 Categories=Science;Astronomy;Education;
 Keywords=telescope;observatory;dome;OnStep;OCS;MQTT;
-StartupWMClass=observatory-monitor
+StartupWMClass=astroit

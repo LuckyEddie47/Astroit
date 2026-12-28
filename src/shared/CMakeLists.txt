@@ -3,7 +3,7 @@
 
 # Shared library - common code used by both main app and simulator
 
-add_library(observatory-shared STATIC
+add_library(astroit-shared STATIC
     version.cpp
     Config.cpp
     SimulatorConfig.cpp
@@ -27,18 +27,18 @@ add_library(observatory-shared STATIC
     LayoutConfig.h
 )
 
-target_include_directories(observatory-shared PUBLIC
+target_include_directories(astroit-shared PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_SOURCE_DIR}/include
 )
 
-target_link_libraries(observatory-shared PUBLIC
+target_link_libraries(astroit-shared PUBLIC
     Qt6::Core
     Qt6::Gui
     Qt6::Mqtt
     yaml-cpp
 )
 
-target_compile_definitions(observatory-shared PUBLIC
+target_compile_definitions(astroit-shared PUBLIC
     QT_DISABLE_DEPRECATED_BEFORE=0x060000
 )
