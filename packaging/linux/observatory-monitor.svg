@@ -1,17 +1,48 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Ed Lee -->
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Astroit icon: an observatory dome and telescope, with signal arcs for the IoT side.
+     Render the PNG with: inkscape -w 256 -h 256 -o observatory-monitor.png observatory-monitor.svg -->
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <rect x="8" y="8" width="240" height="240" rx="48" fill="#1b2235"/>
-  <circle cx="64" cy="58" r="5" fill="#f5f2d0"/>
-  <circle cx="196" cy="48" r="4" fill="#f5f2d0"/>
-  <circle cx="214" cy="104" r="3" fill="#f5f2d0"/>
-  <circle cx="40" cy="118" r="3" fill="#f5f2d0"/>
-  <!-- dome -->
-  <path d="M48 176 A80 80 0 0 1 208 176 Z" fill="#c9ced8"/>
-  <!-- open shutter slit -->
-  <path d="M116 98 L140 98 L140 176 L116 176 Z" fill="#1b2235"/>
-  <!-- telescope tube through the slit -->
-  <rect x="122" y="104" width="12" height="54" rx="3" fill="#e8a33d" transform="rotate(28 128 150)"/>
-  <!-- building -->
-  <rect x="48" y="176" width="160" height="44" fill="#8b93a3"/>
-  <rect x="112" y="190" width="32" height="30" fill="#1b2235"/>
+  <defs>
+    <linearGradient id="domeG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4f6fa"/><stop offset="1" stop-color="#aab3c5"/>
+    </linearGradient>
+    <linearGradient id="wallG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8d97ab"/><stop offset="1" stop-color="#5f6a80"/>
+    </linearGradient>
+    <linearGradient id="tubeG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c3cad8"/>
+    </linearGradient>
+    <clipPath id="domeClip"><path d="M56 172 A72 72 0 0 1 200 172 Z"/></clipPath>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f3a5f"/><stop offset="1" stop-color="#0a1426"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="232" height="232" rx="52" fill="url(#sky)"/>
+  <g fill="none" stroke="#4fd1c5" stroke-width="9" stroke-linecap="round">
+    <path d="M 66.4 116.4 A 86 86 0 0 1 88.3 92.3" opacity="1"/>
+    <path d="M 49.6 105.5 A 106 106 0 0 1 76.5 75.8" opacity="0.75"/>
+    <path d="M 32.8 94.6 A 126 126 0 0 1 64.8 59.2" opacity="0.5"/>
+  </g>
+  <circle cx="150" cy="40" r="2.5" fill="#dfe6ff"/>
+  <circle cx="226" cy="118" r="2.5" fill="#dfe6ff"/>
+  <g transform="translate(198 52)"><path d="M0 -15 C2 -4 4 -2 15 0 C4 2 2 4 0 15 C-2 4 -4 2 -15 0 C-4 -2 -2 -4 0 -15 Z" fill="#fff6d0"/></g>
+
+  <!-- wall -->
+  <rect x="62" y="170" width="132" height="44" rx="4" fill="url(#wallG)"/>
+  <rect x="116" y="186" width="24" height="28" rx="3" fill="#2a3350"/>
+  <!-- dome with an open slit, turned towards the star -->
+  <path d="M56 172 A72 72 0 0 1 200 172 Z" fill="url(#domeG)"/>
+  <g clip-path="url(#domeClip)">
+    <rect x="107" y="90" width="42" height="84" fill="#0a1426" transform="rotate(30 128 172)"/>
+  </g>
+  <!-- telescope in the slit: tube, dew shield, finder -->
+  <g transform="rotate(30 128 172)">
+    <rect x="118" y="96" width="20" height="72" rx="3" fill="url(#tubeG)"/>
+    <rect x="115" y="76" width="26" height="24" rx="3" fill="#2f3a5c"/>
+    <rect x="115" y="96" width="26" height="4" fill="#4fd1c5"/>
+    <rect x="140" y="112" width="6" height="26" rx="2" fill="#c5ccd8"/>
+  </g>
+  <rect x="56" y="168" width="144" height="6" rx="3" fill="#cfd5e0"/>
 </svg>

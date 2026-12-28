@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QTimer>
 #include <QStyleHints>
+#include <QIcon>
 #include <QQmlContext>
 #include <QtQml>
 #include <iostream>
@@ -52,6 +53,9 @@ Application::Application(int& argc, char** argv)
     QCoreApplication::setApplicationVersion(OBSERVATORY_MONITOR_VERSION);
     // matches packaging/linux/observatory-monitor.desktop, so Wayland shells find the icon
     QGuiApplication::setDesktopFileName("observatory-monitor");
+    const QIcon icon(":/icons/observatory-monitor.png");
+    if (icon.isNull()) qWarning("Application icon :/icons/observatory-monitor.png not found");
+    QGuiApplication::setWindowIcon(icon);
     // darkTheme follows the desktop while the theme is "System"
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this] {
         if (theme() == "System") emit themeChanged();

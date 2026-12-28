@@ -48,6 +48,13 @@ target_link_libraries(observatory-monitor PRIVATE
     Qt6::Quick3D
 )
 
+# window icon, so it shows without an installed desktop file too
+qt_add_resources(observatory-monitor "app_icon"
+    PREFIX "/icons"
+    BASE ../../packaging/linux
+    FILES ../../packaging/linux/observatory-monitor.png
+)
+
 target_compile_definitions(observatory-monitor PRIVATE
     OBSERVATORY_MONITOR_VERSION="${PROJECT_VERSION}"
 )
@@ -64,7 +71,7 @@ if(UNIX AND NOT APPLE)
     set(PACKAGING_DIR ${PROJECT_SOURCE_DIR}/packaging/linux)
     install(FILES ${PACKAGING_DIR}/observatory-monitor.desktop
         DESTINATION ${CMAKE_INSTALL_DATADIR}/applications COMPONENT monitor)
-    # observatory-monitor.png is rendered from observatory-monitor.svg (rsvg-convert -w 256 -h 256);
+    # observatory-monitor.png is rendered from observatory-monitor.svg (the command is in the SVG);
     # only the PNG is installed, as appimagetool needs a PNG for the AppImage's own icon
     install(FILES ${PACKAGING_DIR}/observatory-monitor.png
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps COMPONENT monitor)
