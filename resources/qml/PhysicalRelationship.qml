@@ -62,7 +62,35 @@ Node {
         // No data yet (or non-numeric): keep the current value
         if (rawValue === undefined || rawValue === null) return;
         var mapped = Number(valueMappingEngine.mapValue(rawValue, root.mapping));
-        if (!isNaN(mapped)) root.value = mapped;
+        if (!isNaN(mapped)) moveTo(mapped);
+    }
+
+    // Positions arrive about once a second, so glide between them. Slightly longer than the
+    // polling interval, so steady movement doesn't pause between updates.
+    NumberAnimation {
+        id: glide
+        target: root
+        property: "value"
+        duration: 1100
+    }
+    property bool placed: false // the first position is shown at once
+
+    function moveTo(position) {
+        var distance = position - root.value;
+        // The short way round: 359 to 1 degrees is a move of 2, not 358
+        if (root.type === PhysicalRelationship.Rotation)
+            distance -= 360 * Math.round(distance / 360);
+        glide.stop();
+        // Steps too small to see (a mount tracking the stars) aren't animated, so the scene
+        // isn't redrawn continuously for them
+        if (!placed || Math.abs(distance) < 0.05) {
+            placed = true;
+            root.value += distance;
+            return;
+        }
+        glide.from = root.value;
+        glide.to = root.value + distance;
+        glide.start();
     }
 
     function updateValue() {
