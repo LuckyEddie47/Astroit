@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QString>
 #include <QVariant>
+#include <QStringList>
 #include <QDateTime>
 #include "ControllerManager.h"
 
@@ -26,6 +27,9 @@ class ControllerProxy : public QObject
     Q_PROPERTY(QDateTime lastUpdate READ lastUpdate NOTIFY lastUpdateChanged)
     Q_PROPERTY(QString shutterStatus READ shutterStatus NOTIFY shutterStatusChanged)
     Q_PROPERTY(QString sideOfPier READ sideOfPier NOTIFY sideOfPierChanged)
+    // commands that have had at least one reply, e.g. ":DZ#"; kept across disconnects, so the
+    // UI can tell a last-known value from one that was never received
+    Q_PROPERTY(QStringList receivedCommands READ receivedCommands NOTIFY receivedCommandsChanged)
 
 public:
     explicit ControllerProxy(const QString& name, ControllerManager* manager, QObject* parent = nullptr);
@@ -42,6 +46,7 @@ public:
     QDateTime lastUpdate() const { return m_lastUpdate; }
     QString shutterStatus() const { return m_shutterStatus; }
     QString sideOfPier() const { return m_sideOfPier; }
+    QStringList receivedCommands() const { return m_receivedCommands; }
 
     // LX200 reply parsers (public and static so they can be unit tested)
     // Accepts DD.DDD, sDD*MM, sDD*MM'SS, sDD*MM:SS, HH:MM:SS and HH:MM.T; 0.0 if unparseable
@@ -62,6 +67,7 @@ signals:
     void lastUpdateChanged();
     void shutterStatusChanged();
     void sideOfPierChanged();
+    void receivedCommandsChanged();
     void propertyChanged(const QString& name, const QVariant& value);
 
 private slots:
@@ -83,6 +89,7 @@ private:
     QHash<QString, QVariant> m_properties;
     bool m_stale;
     QDateTime m_lastUpdate;
+    QStringList m_receivedCommands;
 };
 
 } // namespace ObservatoryMonitor

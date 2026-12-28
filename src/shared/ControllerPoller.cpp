@@ -94,10 +94,12 @@ void ControllerPoller::startPolling()
         return;
     }
 
-    Logger::instance().info(QString("Poller[%1]: Starting polling (fast: %2ms, slow: %3ms)")
+    QString held = m_paused ? QString(", held until resumed (%1)").arg(m_pauseReason) : QString();
+    Logger::instance().info(QString("Poller[%1]: polling enabled (fast: %2ms, slow: %3ms)%4")
                            .arg(m_controllerName)
                            .arg(m_fastPollInterval)
-                           .arg(m_slowPollInterval));
+                           .arg(m_slowPollInterval)
+                           .arg(held));
 
     m_isPolling = true;
     updateTimers();
@@ -107,6 +109,7 @@ void ControllerPoller::setPaused(bool paused, const QString& reason)
 {
     if (m_paused == paused) return;
     m_paused = paused;
+    m_pauseReason = paused ? reason : QString();
     QString what = paused ? "paused" : "resumed";
     if (!reason.isEmpty()) what += " (" + reason + ")";
     Logger::instance().info(QString("Poller[%1]: %2").arg(m_controllerName, what));

@@ -64,6 +64,11 @@ void ControllerProxy::onDataUpdated(const QString& controllerName, const QString
     m_lastUpdate = QDateTime::currentDateTime();
     emit lastUpdateChanged();
 
+    if (!m_receivedCommands.contains(command)) {
+        m_receivedCommands << command;
+        emit receivedCommandsChanged();
+    }
+
     // Update generic property map
     if (m_properties.value(command) != value) {
         m_properties[command] = value;

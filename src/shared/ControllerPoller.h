@@ -89,6 +89,7 @@ private:
     int m_failedPolls;
     
     bool m_isPolling;
+    QString m_pauseReason;
     bool m_paused;
 };
 

@@ -17,6 +17,20 @@ ApplicationWindow {
     readonly property real staleOpacity: 0.4
 
     // e.g. "Offline · last update 11:42:07", for a controller whose values are stale
+    // true once any of the commands has had a reply from ctrl
+    function received(ctrl, commands) {
+        if (!ctrl) return false
+        var got = ctrl.receivedCommands
+        for (var i = 0; i < commands.length; ++i)
+            if (got.indexOf(commands[i]) >= 0) return true
+        return false
+    }
+
+    // the formatted value, or a dash while nothing has been received for it
+    function shown(ctrl, commands, text) {
+        return received(ctrl, commands) ? text : "\u2014"
+    }
+
     function staleText(ctrl) {
         if (!ctrl || !ctrl.stale) return ""
         var why = ctrl.deviceState === "Offline" ? qsTr("Offline")
@@ -447,13 +461,14 @@ ApplicationWindow {
                     // Data display
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 150 + (observatoryController && observatoryController.stale ? 20 : 0)
+                        Layout.preferredHeight: observatoryColumn.implicitHeight + 20
                         color: app.theme === "Dark" ? "#333333" : "white"
                         radius: 5
                         border.color: "#cccccc"
                         visible: observatoryController !== null
 
                         ColumnLayout {
+                            id: observatoryColumn
                             anchors.fill: parent
                             anchors.margins: 10
 
@@ -478,34 +493,40 @@ ApplicationWindow {
                                     color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
                                 }
                                 Label {
-                                    text: observatoryController ? observatoryController.azimuth.toFixed(2) + "°" : "0°"
+                                    text: shown(observatoryController, [":DZ#", ":GZ#"], observatoryController ? observatoryController.azimuth.toFixed(2) + "°" : "")
                                     color: app.theme === "Dark" ? "white" : "black"
                                 }
 
                                 Label {
                                     text: "Altitude:"
                                     color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
+                                    visible: received(observatoryController, [":GA#"])
                                 }
                                 Label {
-                                    text: observatoryController ? observatoryController.altitude.toFixed(2) + "°" : "0°"
+                                    text: shown(observatoryController, [":GA#"], observatoryController ? observatoryController.altitude.toFixed(2) + "°" : "")
+                                    visible: received(observatoryController, [":GA#"])
                                     color: app.theme === "Dark" ? "white" : "black"
                                 }
 
                                 Label {
                                     text: "RA:"
                                     color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
+                                    visible: received(observatoryController, [":GR#"])
                                 }
                                 Label {
-                                    text: observatoryController ? observatoryController.ra.toFixed(3) : "0"
+                                    text: shown(observatoryController, [":GR#"], observatoryController ? observatoryController.ra.toFixed(3) : "")
+                                    visible: received(observatoryController, [":GR#"])
                                     color: app.theme === "Dark" ? "white" : "black"
                                 }
 
                                 Label {
                                     text: "Dec:"
                                     color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
+                                    visible: received(observatoryController, [":GD#"])
                                 }
                                 Label {
-                                    text: observatoryController ? observatoryController.dec.toFixed(3) : "0"
+                                    text: shown(observatoryController, [":GD#"], observatoryController ? observatoryController.dec.toFixed(3) : "")
+                                    visible: received(observatoryController, [":GD#"])
                                     color: app.theme === "Dark" ? "white" : "black"
                                 }
 
@@ -514,7 +535,7 @@ ApplicationWindow {
                                     color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
                                 }
                                 Label {
-                                    text: observatoryController ? observatoryController.shutterStatus : "Unknown"
+                                    text: shown(observatoryController, [":RS#"], observatoryController ? observatoryController.shutterStatus : "")
                                     color: observatoryController && observatoryController.shutterStatus === "Error" ? "red" : (app.theme === "Dark" ? "white" : "black")
                                     font.bold: true
                                 }
@@ -533,13 +554,14 @@ ApplicationWindow {
                     // Telescope Data display
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 170 + (telescopeController && telescopeController.stale ? 20 : 0)
+                        Layout.preferredHeight: telescopeColumn.implicitHeight + 20
                         color: app.theme === "Dark" ? "#333333" : "white"
                         radius: 5
                         border.color: "#cccccc"
                         visible: telescopeController !== null
 
                         ColumnLayout {
+                            id: telescopeColumn
                             anchors.fill: parent
                             anchors.margins: 10
 
@@ -564,7 +586,7 @@ ApplicationWindow {
                                     color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
                                 }
                                 Label {
-                                    text: telescopeController ? telescopeController.azimuth.toFixed(2) + "°" : "0°"
+                                    text: shown(telescopeController, [":DZ#", ":GZ#"], telescopeController ? telescopeController.azimuth.toFixed(2) + "°" : "")
                                     color: app.theme === "Dark" ? "white" : "black"
                                 }
 
@@ -573,7 +595,7 @@ ApplicationWindow {
                                     color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
                                 }
                                 Label {
-                                    text: telescopeController ? telescopeController.altitude.toFixed(2) + "°" : "0°"
+                                    text: shown(telescopeController, [":GA#"], telescopeController ? telescopeController.altitude.toFixed(2) + "°" : "")
                                     color: app.theme === "Dark" ? "white" : "black"
                                 }
 
@@ -582,7 +604,7 @@ ApplicationWindow {
                                     color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
                                 }
                                 Label {
-                                    text: telescopeController ? telescopeController.ra.toFixed(3) : "0"
+                                    text: shown(telescopeController, [":GR#"], telescopeController ? telescopeController.ra.toFixed(3) : "")
                                     color: app.theme === "Dark" ? "white" : "black"
                                 }
 
@@ -591,7 +613,7 @@ ApplicationWindow {
                                     color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
                                 }
                                 Label {
-                                    text: telescopeController ? telescopeController.dec.toFixed(3) : "0"
+                                    text: shown(telescopeController, [":GD#"], telescopeController ? telescopeController.dec.toFixed(3) : "")
                                     color: app.theme === "Dark" ? "white" : "black"
                                 }
 
@@ -600,7 +622,7 @@ ApplicationWindow {
                                     color: app.theme === "Dark" ? "#bbbbbb" : "#666666"
                                 }
                                 Label {
-                                    text: telescopeController ? telescopeController.sideOfPier : "Unknown"
+                                    text: shown(telescopeController, [":Gm#"], telescopeController ? telescopeController.sideOfPier : "")
                                     color: app.theme === "Dark" ? "white" : "black"
                                 }
                             }
