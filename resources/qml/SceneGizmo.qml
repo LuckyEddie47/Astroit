@@ -19,49 +19,33 @@ Node {
         materials: [ sharedMaterials.selection || null ]
     }
 
-    // Y Axis (Green)
-    Model {
-        source: "#Cylinder"
-        scale: Qt.vector3d(0.001, 0.01, 0.001)
-        position: Qt.vector3d(0, 1.25, 0)
-        materials: [ sharedMaterials.y || null ]
-    }
-    Model {
-        source: "#Cone"
-        scale: Qt.vector3d(0.001, 0.002, 0.001)
-        position: Qt.vector3d(0, 2.5, 0)
-        materials: [ sharedMaterials.y || null ]
+    // Axis arrows from the node's origin, in scene units (the dome's radius is 1).
+    // Built-in shapes are 100 units across, hence the division.
+    readonly property real shaftLength: 0.54 // just longer than half the tube, so its arrow shows
+    readonly property real shaftWidth: 0.012
+    readonly property real headLength: 0.06
+    readonly property real headWidth: 0.04
+
+    component Arrow: Node {
+        id: arrow
+        // all nodes' axes, or just the selected node's: several nodes can share one origin
+        visible: !selectedSceneNode || selectedSceneNode.id === root.nodeId
+        property var material: null
+        Model {
+            source: "#Cylinder"
+            scale: Qt.vector3d(root.shaftWidth, root.shaftLength, root.shaftWidth).times(0.01)
+            y: root.shaftLength / 2
+            materials: [ arrow.material ]
+        }
+        Model {
+            source: "#Cone"
+            scale: Qt.vector3d(root.headWidth, root.headLength, root.headWidth).times(0.01)
+            y: root.shaftLength
+            materials: [ arrow.material ]
+        }
     }
 
-    // X Axis (Red)
-    Model {
-        source: "#Cylinder"
-        eulerRotation.z: -90
-        scale: Qt.vector3d(0.001, 0.01, 0.001)
-        position: Qt.vector3d(1.25, 0, 0)
-        materials: [ sharedMaterials.x || null ]
-    }
-    Model {
-        source: "#Cone"
-        eulerRotation.z: -90
-        scale: Qt.vector3d(0.001, 0.002, 0.001)
-        position: Qt.vector3d(2.5, 0, 0)
-        materials: [ sharedMaterials.x || null ]
-    }
-
-    // Z Axis (Blue)
-    Model {
-        source: "#Cylinder"
-        eulerRotation.x: 90
-        scale: Qt.vector3d(0.001, 0.01, 0.001)
-        position: Qt.vector3d(0, 0, 1.25)
-        materials: [ sharedMaterials.z || null ]
-    }
-    Model {
-        source: "#Cone"
-        eulerRotation.x: 90
-        scale: Qt.vector3d(0.001, 0.002, 0.001)
-        position: Qt.vector3d(0, 0, 2.5)
-        materials: [ sharedMaterials.z || null ]
-    }
+    Arrow { material: sharedMaterials.y || null }                          // Y, green
+    Arrow { material: sharedMaterials.x || null; eulerRotation.z: -90 }    // X, red
+    Arrow { material: sharedMaterials.z || null; eulerRotation.x: 90 }     // Z, blue
 }

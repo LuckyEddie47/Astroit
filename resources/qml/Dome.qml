@@ -10,6 +10,9 @@ Node {
     
     property string nodeId: ""
 
+    // See-through while editing, so the parts inside and their axis arrows can be seen
+    opacity: app.editorMode ? 0.35 : 1.0
+
     // The controller that turns the dome (set by SceneNode); its shutter is shown too
     property var controller: null
     readonly property string shutterStatus: controller ? controller.shutterStatus : "Unknown"
