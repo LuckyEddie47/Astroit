@@ -30,6 +30,10 @@ public:
     void startPolling();
     void stopPolling();
     bool isPolling() const;
+    // Paused: polling stays switched on but no queries are sent, e.g. while the device
+    // reports itself offline. Unpausing polls everything at once.
+    void setPaused(bool paused);
+    bool isPaused() const { return m_paused; }
     
     // Data access
     CachedValue getCachedValue(const QString& command) const;
@@ -57,6 +61,8 @@ private:
     void pollSlowCommands();
     void pollCommand(const QString& command, bool isFastPoll);
     void checkStaleData();
+    // runs the poll timers only while polling is on, not paused and the broker is connected
+    void updateTimers();
     int getStaleThreshold(const QString& command) const;
     
     MqttClient* m_mqttClient;
@@ -83,6 +89,7 @@ private:
     int m_failedPolls;
     
     bool m_isPolling;
+    bool m_paused;
 };
 
 } // namespace ObservatoryMonitor

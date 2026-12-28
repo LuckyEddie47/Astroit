@@ -144,6 +144,8 @@ void MqttController::updateDeviceState(DeviceState state)
     if (m_deviceState != state) {
         m_deviceState = state;
         Logger::instance().info(QString("Controller '%1': device %2").arg(m_name, deviceStateToString(state)));
+        // nothing would answer: the plugin is clean-session, so the broker drops queries for it
+        m_poller->setPaused(state == DeviceState::Offline);
         emit deviceStateChanged(m_deviceState);
     }
 }

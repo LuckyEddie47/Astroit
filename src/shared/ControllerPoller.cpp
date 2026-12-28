@@ -18,6 +18,7 @@ ControllerPoller::ControllerPoller(const QString& name, const QString& type, Mqt
     , m_successfulPolls(0)
     , m_failedPolls(0)
     , m_isPolling(false)
+    , m_paused(false)
 {
     // Setup default commands
     setControllerType(type);
@@ -92,21 +93,41 @@ void ControllerPoller::startPolling()
     if (m_isPolling) {
         return;
     }
-    
+
     Logger::instance().info(QString("Poller[%1]: Starting polling (fast: %2ms, slow: %3ms)")
                            .arg(m_controllerName)
                            .arg(m_fastPollInterval)
                            .arg(m_slowPollInterval));
-    
+
     m_isPolling = true;
-    
-    if (m_mqttClient->isConnected()) {
+    updateTimers();
+}
+
+void ControllerPoller::setPaused(bool paused)
+{
+    if (m_paused == paused) return;
+    m_paused = paused;
+    Logger::instance().info(QString("Poller[%1]: %2").arg(m_controllerName,
+                            paused ? "paused (device offline)" : "resumed"));
+    updateTimers();
+}
+
+void ControllerPoller::updateTimers()
+{
+    bool run = m_isPolling && !m_paused && m_mqttClient->isConnected();
+    if (run == m_fastPollTimer->isActive()) return;
+
+    if (run) {
+        // poll at once so fresh values replace any stale ones
         pollFastCommands();
         pollSlowCommands();
-        
         m_fastPollTimer->start();
         m_slowPollTimer->start();
         m_staleCheckTimer->start();
+    } else {
+        m_fastPollTimer->stop();
+        m_slowPollTimer->stop();
+        m_staleCheckTimer->stop();
     }
 }
 
@@ -115,14 +136,10 @@ void ControllerPoller::stopPolling()
     if (!m_isPolling) {
         return;
     }
-    
+
     Logger::instance().info(QString("Poller[%1]: Stopping polling").arg(m_controllerName));
-    
-    m_fastPollTimer->stop();
-    m_slowPollTimer->stop();
-    m_staleCheckTimer->stop();
-    
     m_isPolling = false;
+    updateTimers();
 }
 
 bool ControllerPoller::isPolling() const
@@ -172,14 +189,7 @@ void ControllerPoller::onSlowPollTimer()
 
 void ControllerPoller::onMqttConnected()
 {
-    if (m_isPolling) {
-        pollFastCommands();
-        pollSlowCommands();
-        
-        m_fastPollTimer->start();
-        m_slowPollTimer->start();
-        m_staleCheckTimer->start();
-    }
+    updateTimers();
 }
 
 void ControllerPoller::onMqttDisconnected()
