@@ -17,6 +17,7 @@ class ControllerProxy : public QObject
     Q_PROPERTY(double ra READ ra NOTIFY raChanged)
     Q_PROPERTY(double dec READ dec NOTIFY decChanged)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
+    Q_PROPERTY(QString deviceState READ deviceState NOTIFY deviceStateChanged)
     Q_PROPERTY(QString shutterStatus READ shutterStatus NOTIFY shutterStatusChanged)
     Q_PROPERTY(QString sideOfPier READ sideOfPier NOTIFY sideOfPierChanged)
 
@@ -30,6 +31,7 @@ public:
     double ra() const { return m_ra; }
     double dec() const { return m_dec; }
     QString status() const;
+    QString deviceState() const;
     QString shutterStatus() const { return m_shutterStatus; }
     QString sideOfPier() const { return m_sideOfPier; }
 
@@ -47,6 +49,7 @@ signals:
     void raChanged();
     void decChanged();
     void statusChanged();
+    void deviceStateChanged();
     void shutterStatusChanged();
     void sideOfPierChanged();
     void propertyChanged(const QString& name, const QVariant& value);

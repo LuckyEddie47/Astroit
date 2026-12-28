@@ -85,6 +85,8 @@ signals:
     void stateChanged(QMqttClient::ClientState state);
     void queueOverflow(const QString& command);
     void responseReceived(const QString& command, const QString& response, bool isUnsolicited);
+    // payload of a message on <prefix>/status, e.g. "online" or "offline"
+    void deviceStatusReceived(const QString& payload);
     
 private slots:
     void onConnected();
@@ -92,6 +94,7 @@ private slots:
     void onStateChanged(QMqttClient::ClientState state);
     void onErrorChanged(QMqttClient::ClientError error);
     void onMessageReceived(const QMqttMessage& msg);
+    void onStatusMessageReceived(const QMqttMessage& msg);
     void onReconnectTimer();
     void onQueueProcessTimer();
     
@@ -113,6 +116,7 @@ private:
     int m_maxQueueSize;
     
     QMqttSubscription* m_echoSubscription;
+    QMqttSubscription* m_statusSubscription;
     QTimer* m_reconnectTimer;
     QTimer* m_queueProcessTimer;
     

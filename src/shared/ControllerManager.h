@@ -12,12 +12,21 @@ struct ControllerInfo {
     bool enabled;
     AbstractController* controller;
     ControllerStatus status;
-    
-    ControllerInfo() 
+    DeviceState deviceState;
+
+    ControllerInfo()
         : enabled(false)
         , controller(nullptr)
-        , status(ControllerStatus::Disconnected) 
+        , status(ControllerStatus::Disconnected)
+        , deviceState(DeviceState::Unknown)
     {}
+
+    // Connected to the broker and the device hasn't reported itself offline.
+    // A device that publishes no status (Unknown) counts as reachable, as before.
+    bool isReachable() const
+    {
+        return enabled && status == ControllerStatus::Connected && deviceState != DeviceState::Offline;
+    }
 };
 
 class ControllerManager : public QObject
@@ -51,6 +60,7 @@ public:
     
     // Status queries
     ControllerStatus getControllerStatus(const QString& name) const;
+    DeviceState getControllerDeviceState(const QString& name) const;
     bool isControllerEnabled(const QString& name) const;
     QString getControllerType(const QString& name) const;
     SystemStatus getSystemStatus() const;
@@ -66,6 +76,7 @@ public:
     
 signals:
     void controllerStatusChanged(const QString& name, ControllerStatus status);
+    void controllerDeviceStateChanged(const QString& name, DeviceState state);
     void controllerEnabledChanged(const QString& name, bool enabled);
     void systemStatusChanged(SystemStatus status);
     void controllerDataUpdated(const QString& controllerName, const QString& command, const QString& value);
@@ -80,6 +91,7 @@ private slots:
     
 private:
     void updateControllerStatus(const QString& name, ControllerStatus status);
+    void updateControllerDeviceState(const QString& name, DeviceState state);
     void updateSystemStatus();
     QString getControllerNameFromSender() const;
     

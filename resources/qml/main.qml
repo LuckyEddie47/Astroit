@@ -307,11 +307,19 @@ ApplicationWindow {
                                     Layout.fillWidth: true
                                 }
 
+                                Label {
+                                    // broker connected, but the device's status topic says offline
+                                    visible: status === 2 && deviceState === "Offline"
+                                    text: qsTr("Offline")
+                                    color: "red"
+                                }
+
                                 Rectangle {
                                     width: 10
                                     height: 10
                                     radius: 5
-                                    color: status === 2 ? "green" : (status === 3 ? "red" : "orange")
+                                    // green: connected and the device isn't offline; red: error or device offline; orange: (re)connecting
+                                    color: status === 3 || (status === 2 && deviceState === "Offline") ? "red" : (status === 2 ? "green" : "orange")
                                 }
                             }
                         }
@@ -404,11 +412,18 @@ ApplicationWindow {
                                 Item {
                                     Layout.fillWidth: true
                                 }
+                                Label {
+                                    // broker connected, but the device's status topic says offline
+                                    visible: status === 2 && deviceState === "Offline"
+                                    text: qsTr("Offline")
+                                    color: "red"
+                                }
                                 Rectangle {
                                     width: 12
                                     height: 12
                                     radius: 6
-                                    color: status === 2 ? "green" : (status === 3 ? "red" : "orange")
+                                    // green: connected and the device isn't offline; red: error or device offline; orange: (re)connecting
+                                    color: status === 3 || (status === 2 && deviceState === "Offline") ? "red" : (status === 2 ? "green" : "orange")
                                 }
                             }
                         }

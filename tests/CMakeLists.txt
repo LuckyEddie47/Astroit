@@ -43,3 +43,11 @@ target_link_libraries(test_parsers PRIVATE
 add_test(NAME ParserTests COMMAND test_parsers)
 
 message(STATUS "Unit tests configured")
+
+add_executable(test_device_state test_device_state.cpp)
+target_link_libraries(test_device_state PRIVATE
+    observatory-shared
+    Qt6::Test
+)
+
+add_test(NAME DeviceStateTests COMMAND test_device_state)

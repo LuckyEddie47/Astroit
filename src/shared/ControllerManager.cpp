@@ -63,12 +63,17 @@ void ControllerManager::addController(const ControllerConfig& config, const Brok
     MqttController* mqttCtrl = new MqttController(config, broker, timeout, reconnectInterval, this);
     info.controller = mqttCtrl;
     info.status = mqttCtrl->status();
+    info.deviceState = mqttCtrl->deviceState();
     
     // Connect signals
     connect(mqttCtrl, &AbstractController::statusChanged, this, [this, name = config.name](ControllerStatus status) {
         updateControllerStatus(name, status);
     });
     
+    connect(mqttCtrl, &AbstractController::deviceStateChanged, this, [this, name = config.name](DeviceState state) {
+        updateControllerDeviceState(name, state);
+    });
+
     connect(mqttCtrl, &AbstractController::dataUpdated, this, [this, name = config.name](const QString& command, const QString& value) {
         emit controllerDataUpdated(name, command, value);
     });
@@ -184,6 +189,11 @@ ControllerStatus ControllerManager::getControllerStatus(const QString& name) con
     return m_controllers.contains(name) ? m_controllers[name].status : ControllerStatus::Disconnected;
 }
 
+DeviceState ControllerManager::getControllerDeviceState(const QString& name) const
+{
+    return m_controllers.contains(name) ? m_controllers[name].deviceState : DeviceState::Unknown;
+}
+
 bool ControllerManager::isControllerEnabled(const QString& name) const
 {
     return m_controllers.contains(name) ? m_controllers[name].enabled : false;
@@ -211,7 +221,7 @@ QStringList ControllerManager::getConnectedControllers() const
 {
     QStringList connected;
     for (auto it = m_controllers.begin(); it != m_controllers.end(); ++it) {
-        if (it->enabled && it->status == ControllerStatus::Connected) {
+        if (it->isReachable()) {
             connected.append(it.key());
         }
     }
@@ -222,7 +232,7 @@ QStringList ControllerManager::getDisconnectedControllers() const
 {
     QStringList disconnected;
     for (auto it = m_controllers.begin(); it != m_controllers.end(); ++it) {
-        if (it->enabled && it->status != ControllerStatus::Connected) {
+        if (it->enabled && !it->isReachable()) {
             disconnected.append(it.key());
         }
     }
@@ -242,7 +252,7 @@ int ControllerManager::getConnectedControllerCount() const
 {
     int count = 0;
     for (const auto& info : m_controllers) {
-        if (info.enabled && info.status == ControllerStatus::Connected) count++;
+        if (info.isReachable()) count++;
     }
     return count;
 }
@@ -264,6 +274,15 @@ void ControllerManager::updateControllerStatus(const QString& name, ControllerSt
     if (m_controllers.contains(name)) {
         m_controllers[name].status = status;
         emit controllerStatusChanged(name, status);
+        updateSystemStatus();
+    }
+}
+
+void ControllerManager::updateControllerDeviceState(const QString& name, DeviceState state)
+{
+    if (m_controllers.contains(name)) {
+        m_controllers[name].deviceState = state;
+        emit controllerDeviceStateChanged(name, state);
         updateSystemStatus();
     }
 }

@@ -20,6 +20,25 @@ enum class ControllerStatus {
     Error
 };
 
+// Whether the device itself is up, from the retained "online"/"offline" message the
+// MQTT plugin keeps on <prefix>/status (its will sets "offline" if it drops).
+// Unknown: no status received yet, the monitor's own broker connection is down, or the
+// device doesn't publish one.
+enum class DeviceState {
+    Unknown,
+    Online,
+    Offline
+};
+
+inline QString deviceStateToString(DeviceState state)
+{
+    switch (state) {
+    case DeviceState::Online:  return "Online";
+    case DeviceState::Offline: return "Offline";
+    default:                   return "Unknown";
+    }
+}
+
 class AbstractController : public QObject
 {
     Q_OBJECT
@@ -32,6 +51,7 @@ public:
     QString name() const { return m_name; }
     QString type() const { return m_type; }
     virtual ControllerStatus status() const = 0;
+    virtual DeviceState deviceState() const { return DeviceState::Unknown; }
 
     virtual void connect() = 0;
     virtual void disconnect() = 0;
@@ -40,6 +60,7 @@ public:
 
 signals:
     void statusChanged(ControllerStatus status);
+    void deviceStateChanged(DeviceState state);
     void dataUpdated(const QString& command, const QString& value);
     void errorOccurred(const QString& error);
 

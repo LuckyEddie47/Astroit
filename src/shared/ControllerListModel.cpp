@@ -9,6 +9,8 @@ ControllerListModel::ControllerListModel(ControllerManager* manager, QObject* pa
     if (m_manager) {
         connect(m_manager, &ControllerManager::controllerStatusChanged,
                 this, &ControllerListModel::onControllerStatusChanged);
+        connect(m_manager, &ControllerManager::controllerDeviceStateChanged,
+                this, &ControllerListModel::onControllerDeviceStateChanged);
         
         m_controllerNames = m_manager->getControllerNames();
     }
@@ -39,6 +41,8 @@ QVariant ControllerListModel::data(const QModelIndex& index, int role) const
         return m_manager->isControllerEnabled(name);
     case TypeRole:
         return m_manager->getControllerType(name);
+    case DeviceStateRole:
+        return deviceStateToString(m_manager->getControllerDeviceState(name));
     default:
         return QVariant();
     }
@@ -69,6 +73,7 @@ QHash<int, QByteArray> ControllerListModel::roleNames() const
     roles[StatusStringRole] = "statusString";
     roles[IsEnabledRole] = "isEnabled";
     roles[TypeRole] = "type";
+    roles[DeviceStateRole] = "deviceState";
     return roles;
 }
 
@@ -89,6 +94,16 @@ void ControllerListModel::onControllerStatusChanged(const QString& name, Control
     if (row != -1) {
         QModelIndex index = this->index(row);
         emit dataChanged(index, index, {StatusRole, StatusStringRole});
+    }
+}
+
+void ControllerListModel::onControllerDeviceStateChanged(const QString& name, DeviceState state)
+{
+    Q_UNUSED(state);
+    int row = m_controllerNames.indexOf(name);
+    if (row != -1) {
+        QModelIndex index = this->index(row);
+        emit dataChanged(index, index, {DeviceStateRole});
     }
 }
 

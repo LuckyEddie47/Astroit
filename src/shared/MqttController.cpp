@@ -9,6 +9,7 @@ MqttController::MqttController(const ControllerConfig& config, const BrokerConfi
     , m_mqttClient(new MqttClient(this))
     , m_poller(new ControllerPoller(config.name, config.type, m_mqttClient, this))
     , m_status(ControllerStatus::Disconnected)
+    , m_deviceState(DeviceState::Unknown)
 {
     m_mqttClient->setHostname(broker.host);
     m_mqttClient->setPort(broker.port);
@@ -27,6 +28,15 @@ MqttController::MqttController(const ControllerConfig& config, const BrokerConfi
     QObject::connect(m_mqttClient, &MqttClient::disconnected, this, &MqttController::onMqttDisconnected);
     QObject::connect(m_mqttClient, &MqttClient::errorOccurred, this, &MqttController::onMqttError);
     QObject::connect(m_poller, &ControllerPoller::dataUpdated, this, &MqttController::onDataUpdated);
+    QObject::connect(m_mqttClient, &MqttClient::deviceStatusReceived, this, &MqttController::onDeviceStatusReceived);
+}
+
+DeviceState MqttController::parseDeviceState(const QString& payload)
+{
+    QString p = payload.trimmed().toLower();
+    if (p == "online") return DeviceState::Online;
+    if (p == "offline") return DeviceState::Offline;
+    return DeviceState::Unknown;
 }
 
 MqttController::~MqttController()
@@ -44,6 +54,7 @@ void MqttController::disconnect()
 {
     m_mqttClient->disconnectFromHost();
     updateStatus(ControllerStatus::Disconnected);
+    updateDeviceState(DeviceState::Unknown);
 }
 
 void MqttController::sendCommand(const QString& command, ResponseCallback callback)
@@ -97,6 +108,17 @@ void MqttController::onMqttConnected()
 void MqttController::onMqttDisconnected()
 {
     updateStatus(ControllerStatus::Disconnected);
+    // without the broker there's no way to know whether the device is up
+    updateDeviceState(DeviceState::Unknown);
+}
+
+void MqttController::onDeviceStatusReceived(const QString& payload)
+{
+    DeviceState state = parseDeviceState(payload);
+    if (state == DeviceState::Unknown && !payload.isEmpty()) {
+        Logger::instance().warning(QString("Controller '%1': unrecognised status message '%2'").arg(m_name, payload));
+    }
+    updateDeviceState(state);
 }
 
 void MqttController::onMqttError(const QString& error)
@@ -114,6 +136,15 @@ void MqttController::updateStatus(ControllerStatus status)
     if (m_status != status) {
         m_status = status;
         emit statusChanged(m_status);
+    }
+}
+
+void MqttController::updateDeviceState(DeviceState state)
+{
+    if (m_deviceState != state) {
+        m_deviceState = state;
+        Logger::instance().info(QString("Controller '%1': device %2").arg(m_name, deviceStateToString(state)));
+        emit deviceStateChanged(m_deviceState);
     }
 }
 

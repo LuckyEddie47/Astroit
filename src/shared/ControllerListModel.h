@@ -18,7 +18,8 @@ public:
         StatusRole,
         StatusStringRole,
         IsEnabledRole,
-        TypeRole
+        TypeRole,
+        DeviceStateRole     // "Online", "Offline" or "Unknown"
     };
 
     explicit ControllerListModel(ControllerManager* manager, QObject* parent = nullptr);
@@ -33,6 +34,7 @@ public slots:
 
 private slots:
     void onControllerStatusChanged(const QString& name, ControllerStatus status);
+    void onControllerDeviceStateChanged(const QString& name, DeviceState state);
 
 private:
     ControllerManager* m_manager;

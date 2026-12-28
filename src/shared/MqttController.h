@@ -18,6 +18,11 @@ public:
     ~MqttController() override;
 
     ControllerStatus status() const override { return m_status; }
+    DeviceState deviceState() const override { return m_deviceState; }
+
+    // A <prefix>/status payload: "online" -> Online, "offline" -> Offline (any case),
+    // anything else, including an empty (cleared) message, -> Unknown
+    static DeviceState parseDeviceState(const QString& payload);
 
     void connect() override;
     void disconnect() override;
@@ -38,13 +43,16 @@ private slots:
     void onMqttDisconnected();
     void onMqttError(const QString& error);
     void onDataUpdated(const QString& command, const QString& value);
+    void onDeviceStatusReceived(const QString& payload);
 
 private:
     void updateStatus(ControllerStatus status);
+    void updateDeviceState(DeviceState state);
 
     MqttClient* m_mqttClient;
     ControllerPoller* m_poller;
     ControllerStatus m_status;
+    DeviceState m_deviceState;
 };
 
 } // namespace ObservatoryMonitor

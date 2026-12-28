@@ -14,6 +14,7 @@ MqttClient::MqttClient(QObject* parent)
     , m_queueProcessInterval(100)  // 100ms between commands
     , m_maxQueueSize(100)
     , m_echoSubscription(nullptr)
+    , m_statusSubscription(nullptr)
     , m_reconnectTimer(new QTimer(this))
     , m_queueProcessTimer(new QTimer(this))
     , m_commandSequence(0)
@@ -336,6 +337,14 @@ void MqttClient::onMessageReceived(const QMqttMessage& msg)
     parseResponse(messageStr);
 }
 
+void MqttClient::onStatusMessageReceived(const QMqttMessage& msg)
+{
+    QString payload = QString::fromUtf8(msg.payload()).trimmed();
+    Logger::instance().debug(QString("MQTT: Status on %1: %2%3")
+                            .arg(msg.topic().name(), payload, msg.retain() ? " (retained)" : ""));
+    emit deviceStatusReceived(payload);
+}
+
 void MqttClient::onReconnectTimer()
 {
     Logger::instance().info("MQTT: Attempting reconnect...");
@@ -360,8 +369,21 @@ void MqttClient::setupSubscription()
         return;
     }
     
-    connect(m_echoSubscription, &QMqttSubscription::messageReceived, 
-            this, &MqttClient::onMessageReceived);
+    // UniqueConnection: after a reconnect the client may hand back the same subscription object
+    connect(m_echoSubscription, &QMqttSubscription::messageReceived,
+            this, &MqttClient::onMessageReceived, Qt::UniqueConnection);
+
+    // Device status: the plugin keeps a retained "online"/"offline" here, so the current
+    // state arrives as soon as the subscription is made
+    QString statusTopic = m_topicPrefix + "/status";
+    Logger::instance().info(QString("MQTT: Subscribing to %1").arg(statusTopic));
+    m_statusSubscription = m_client->subscribe(statusTopic, 1);
+    if (!m_statusSubscription) {
+        Logger::instance().error(QString("MQTT: Failed to subscribe to %1").arg(statusTopic));
+        return;
+    }
+    connect(m_statusSubscription, &QMqttSubscription::messageReceived,
+            this, &MqttClient::onStatusMessageReceived, Qt::UniqueConnection);
 }
 
 void MqttClient::processQueue()

@@ -19,6 +19,10 @@ ControllerProxy::ControllerProxy(const QString& name, ControllerManager* manager
                 this, &ControllerProxy::onDataUpdated);
         connect(m_manager, &ControllerManager::controllerStatusChanged,
                 this, &ControllerProxy::onStatusChanged);
+        connect(m_manager, &ControllerManager::controllerDeviceStateChanged,
+                this, [this](const QString& name, DeviceState) {
+            if (name == m_name) emit deviceStateChanged();
+        });
     }
 }
 
@@ -38,6 +42,11 @@ QString ControllerProxy::status() const
         case ControllerStatus::Error:        return "Error";
         default:                             return "Unknown";
     }
+}
+
+QString ControllerProxy::deviceState() const
+{
+    return deviceStateToString(m_manager ? m_manager->getControllerDeviceState(m_name) : DeviceState::Unknown);
 }
 
 void ControllerProxy::onDataUpdated(const QString& controllerName, const QString& command, const QString& value)
