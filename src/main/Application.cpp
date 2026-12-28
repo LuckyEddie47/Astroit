@@ -11,6 +11,31 @@
 
 #ifdef Q_OS_UNIX
 #include <unistd.h>
+
+namespace {
+
+// Copies of resources/qml on disk, tried before the compiled-in resources. The first is
+// build/src/resources/qml, refreshed by each build (see CLAUDE.md, "QML loading").
+QStringList qmlFileFallbacks()
+{
+    return {
+        QCoreApplication::applicationDirPath() + "/../resources/qml/main.qml",
+        "resources/qml/main.qml",
+        "../resources/qml/main.qml"
+    };
+}
+
+// The folder main.qml is loaded from: the first copy on disk, else the compiled-in
+// resources. Scene models ("Dome.qml") are found relative to it.
+QString qmlDirectory()
+{
+    for (const QString& fb : qmlFileFallbacks()) {
+        if (QFile::exists(fb)) return QFileInfo(fb).absolutePath();
+    }
+    return ObservatoryMonitor::LayoutConfig::kModelResourceDir;
+}
+
+} // namespace
 #endif
 
 namespace ObservatoryMonitor {
@@ -297,7 +322,8 @@ bool Application::loadConfiguration()
         m_capabilities.loadFromFile(m_capsPath, errorMessage);
     }
 
-    // Load layout
+    // Load layout; its models are checked where the scene will load them from
+    m_layout.setModelSearchPaths({qmlDirectory()});
     if (!QFile::exists(m_layoutPath)) {
         m_layout.setDefaults();
         m_layout.saveToFile(m_layoutPath, errorMessage);
@@ -395,13 +421,7 @@ void Application::setupQml()
     QStringList urls;
     
     // Add local fallbacks first
-    QStringList fallbacks = {
-        QCoreApplication::applicationDirPath() + "/../resources/qml/main.qml",
-        "resources/qml/main.qml",
-        "../resources/qml/main.qml"
-    };
-    
-    for (const QString& fb : fallbacks) {
+    for (const QString& fb : qmlFileFallbacks()) {
         if (QFile::exists(fb)) {
             QString url = QUrl::fromLocalFile(fb).toString();
             urls.append(url);
@@ -413,13 +433,8 @@ void Application::setupQml()
         }
     }
 
-    // Add QRC paths as secondary
-    urls.append({
-        "qrc:/qt/qml/ObservatoryMonitor/main.qml",
-        "qrc:/qt/resources/qml/main.qml",
-        "qrc:/ObservatoryMonitor/main.qml",
-        "qrc:/main.qml"
-    });
+    // Then the compiled-in copy, where qt_add_qml_module puts it
+    urls.append("qrc" + LayoutConfig::kModelResourceDir + "/main.qml");
     
     connect(&m_engine, &QQmlApplicationEngine::objectCreated,
         &m_app, [this](QObject *obj, const QUrl &objUrl) {

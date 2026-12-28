@@ -2,6 +2,7 @@
 #define LAYOUTCONFIG_H
 
 #include <QString>
+#include <QStringList>
 #include <QList>
 #include <QVector3D>
 #include <QObject>
@@ -51,6 +52,16 @@ public:
     bool loadFromFile(const QString& filePath, QString& errorMessage);
     bool saveToFile(const QString& filePath, QString& errorMessage);
     bool validate(const CapabilityRegistry* caps, QString& errorMessage);
+
+    // Where the scene looks for a node's model: the folder the QML is loaded from, since
+    // SceneNode.qml resolves "Dome.qml" relative to itself. A folder may be a resource
+    // path (":/..."). Default: the QML module's resources, kModelResourceDir.
+    static const QString kModelResourceDir;
+    void setModelSearchPaths(const QStringList& dirs) { m_modelSearchPaths = dirs; }
+    QStringList modelSearchPaths() const { return m_modelSearchPaths; }
+    // "#Cube" style primitives always exist; "qrc:/..." and absolute paths are checked
+    // as given; anything else is looked up in the search folders
+    bool modelExists(const QString& model) const;
     
     void setDefaults();
     void setDefaultWidgets();
@@ -94,6 +105,7 @@ private:
     QString m_backgroundColor;
     bool m_isValid = true;
     QString m_validationError;
+    QStringList m_modelSearchPaths{kModelResourceDir};
 };
 
 } // namespace ObservatoryMonitor

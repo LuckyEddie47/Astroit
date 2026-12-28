@@ -4,9 +4,24 @@
 #include <QFile>
 #include <QSet>
 #include <QFileInfo>
+#include <QDir>
 #include <QDebug>
 
 namespace ObservatoryMonitor {
+
+// qt_add_qml_module stores resources/qml/*.qml here (see the generated .qrc)
+const QString LayoutConfig::kModelResourceDir = QStringLiteral(":/qt/qml/ObservatoryMonitor/resources/qml");
+
+bool LayoutConfig::modelExists(const QString& model) const
+{
+    if (model.isEmpty() || model.startsWith('#')) return true;           // built-in primitive
+    if (model.startsWith("qrc:")) return QFile::exists(model.mid(3));    // "qrc:/x" -> ":/x"
+    if (model.startsWith(":/") || QDir::isAbsolutePath(model)) return QFile::exists(model);
+    for (const QString& dir : m_modelSearchPaths) {
+        if (QFile::exists(QDir(dir).filePath(model))) return true;
+    }
+    return false;
+}
 
 LayoutConfig::LayoutConfig(QObject* parent)
     : QObject(parent)
@@ -510,20 +525,8 @@ bool LayoutConfig::validate(const CapabilityRegistry* caps, QString& errorMessag
         }
 
         // Validate model file existence (if not a primitive)
-        if (!s.model.isEmpty() && !s.model.startsWith("#")) {
-            bool exists = false;
-            if (s.model.startsWith("qrc:")) {
-                exists = QFile::exists(s.model.mid(3)); // mid(3) skips "qrc" but keeps ":/"
-            } else {
-                // Try as relative to known resource paths or absolute
-                exists = QFile::exists(s.model) || 
-                         QFile::exists(":/qt/resources/qml/" + s.model) || 
-                         QFile::exists(":/qt/qml/ObservatoryMonitor/" + s.model);
-            }
-            
-            if (!exists) {
-                return fail(QString("Scene node '%1' references missing model file: %2").arg(s.id, s.model));
-            }
+        if (!s.model.isEmpty() && !modelExists(s.model)) {
+            return fail(QString("Scene node '%1' references missing model file: %2").arg(s.id, s.model));
         }
     }
 
