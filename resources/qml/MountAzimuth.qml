@@ -24,6 +24,11 @@ Node {
         objectName: node.nodeId
         pickable: true
         source: "meshes/mountAzimuth_mesh.mesh"
+        // This node's origin is where the telescope attaches: a child at offset 0 is held by
+        // the top of the mount. The mount itself reaches down to the top of the pier (-0.15);
+        // its top is just inside a tube of radius 0.05.
+        scale: Qt.vector3d(1, 1.2, 1)
+        y: -0.15
         materials: [
             mountMaterial,
             mountMaterial,

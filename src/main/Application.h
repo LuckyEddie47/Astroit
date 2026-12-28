@@ -27,6 +27,7 @@ class Application : public QObject
     Q_PROPERTY(bool show3DView READ show3DView WRITE setShow3DView NOTIFY show3DViewChanged)
     Q_PROPERTY(bool showDashboard READ showDashboard WRITE setShowDashboard NOTIFY showDashboardChanged)
     Q_PROPERTY(bool editorMode READ editorMode WRITE setEditorMode NOTIFY editorModeChanged)
+    Q_PROPERTY(int sceneEditorWidth READ sceneEditorWidth WRITE setSceneEditorWidth NOTIFY sceneEditorWidthChanged)
     Q_PROPERTY(int sidebarWidth READ sidebarWidth WRITE setSidebarWidth NOTIFY sidebarWidthChanged)
     Q_PROPERTY(QString sidebarPosition READ sidebarPosition WRITE setSidebarPosition NOTIFY sidebarPositionChanged)
 
@@ -68,6 +69,14 @@ public:
 
     int sidebarWidth() const { return m_config.gui().sidebarWidth; }
     void setSidebarWidth(int width);
+    int sceneEditorWidth() const { return m_config.gui().sceneEditorWidth; }
+    void setSceneEditorWidth(int width);
+    // Main window position and size (when not maximized) to reopen with, moved onto a screen
+    // that exists; zero width if none was saved
+    Q_INVOKABLE QRect savedWindow() const;
+    Q_INVOKABLE bool savedWindowMaximized() const { return m_config.gui().windowMaximized; }
+    // Remembers them in config.yaml, if they changed
+    Q_INVOKABLE void saveWindow(const QRect& window, bool maximized);
 
     QString sidebarPosition() const { return m_config.gui().sidebarPosition; }
     void setSidebarPosition(const QString& position);
@@ -99,6 +108,7 @@ signals:
     void showDashboardChanged();
     void editorModeChanged();
     void sidebarWidthChanged();
+    void sceneEditorWidthChanged();
     void sidebarPositionChanged();
     void mqttHostChanged();
     void mqttPortChanged();
@@ -117,7 +127,6 @@ private:
     void updateBrokerConfig();
 
     QGuiApplication m_app;
-    QQmlApplicationEngine m_engine;
     
     QString m_configDir;
     QString m_migratedFrom;   // settings folder copied from on first run after the rename, if any
@@ -135,6 +144,10 @@ private:
     QHash<QString, ControllerProxy*> m_proxies;
     bool m_showDashboard = false;
     bool m_editorMode = false;
+
+    // Keep last: members are destroyed in reverse order, and the QML must go before the
+    // objects it uses (layout, capabilities, value mapping, ...)
+    QQmlApplicationEngine m_engine;
 };
 
 } // namespace Astroit

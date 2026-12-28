@@ -4,6 +4,7 @@
 #include <QtTest>
 #include <QTemporaryFile>
 #include "Config.h"
+#include "WindowGeometry.h"
 
 using namespace Astroit;
 
@@ -25,6 +26,10 @@ private slots:
     void testValidationMissingControllerFields();
     void testValidationDuplicatePrefix();
     void testSaveAndLoad();
+    void testSceneEditorWidth();
+    void testWindowSaveAndLoad();
+    void testRestoredWindowGeometry_data();
+    void testRestoredWindowGeometry();
 };
 
 void TestConfig::initTestCase()
@@ -281,6 +286,76 @@ void TestConfig::testSaveAndLoad()
     QCOMPARE(config2.broker().port, config1.broker().port);
     QCOMPARE(config2.mqttTimeout(), config1.mqttTimeout());
     QCOMPARE(config2.reconnectInterval(), config1.reconnectInterval());
+}
+
+// The scene editor's dragged width is remembered, and an unusable one is limited, not refused
+void TestConfig::testSceneEditorWidth()
+{
+    QTemporaryDir dir;
+    const QString filePath = dir.filePath("config.yaml");
+    QString errorMessage;
+    auto reload = [&](int width) {
+        Config saved;
+        saved.setDefaults();
+        GuiConfig gui = saved.gui();
+        gui.sceneEditorWidth = width;
+        saved.setGui(gui);
+        Config loaded;
+        if (!saved.saveToFile(filePath, errorMessage) || !loaded.loadFromFile(filePath, errorMessage)) return -1;
+        return loaded.gui().sceneEditorWidth;
+    };
+    QCOMPARE(reload(512), 512);
+    QCOMPARE(reload(5), GuiConfig::kMinSceneEditorWidth);
+    QCOMPARE(reload(99999), GuiConfig::kMaxSceneEditorWidth);
+}
+
+void TestConfig::testWindowSaveAndLoad()
+{
+    QTemporaryDir dir;
+    const QString filePath = dir.filePath("config.yaml");
+    QString errorMessage;
+    Config saved;
+    saved.setDefaults();
+
+    // never saved: stays unset
+    Config loaded;
+    QVERIFY(saved.saveToFile(filePath, errorMessage));
+    QVERIFY(loaded.loadFromFile(filePath, errorMessage));
+    QVERIFY(!loaded.gui().window.isValid());
+
+    GuiConfig gui = saved.gui();
+    gui.window = QRect(-1200, 50, 900, 600);  // on a display to the left
+    gui.windowMaximized = true;
+    saved.setGui(gui);
+    QVERIFY(saved.saveToFile(filePath, errorMessage));
+    QVERIFY(loaded.loadFromFile(filePath, errorMessage));
+    QCOMPARE(loaded.gui().window, gui.window);
+    QVERIFY(loaded.gui().windowMaximized);
+}
+
+void TestConfig::testRestoredWindowGeometry_data()
+{
+    QTest::addColumn<QRect>("saved");
+    QTest::addColumn<QList<QRect>>("screens");
+    QTest::addColumn<QRect>("expected");
+
+    const QRect main(0, 0, 1920, 1040), left(-1920, 0, 1920, 1080), small(0, 0, 800, 600);
+    QTest::newRow("on the screen")        << QRect(100, 80, 900, 600)   << QList<QRect>{main}       << QRect(100, 80, 900, 600);
+    QTest::newRow("on a second display")  << QRect(-1500, 80, 900, 600) << QList<QRect>{main, left} << QRect(-1500, 80, 900, 600);
+    QTest::newRow("across two displays")  << QRect(-450, 80, 900, 600)  << QList<QRect>{main, left} << QRect(-450, 80, 900, 600);
+    QTest::newRow("partly off the edge")  << QRect(1700, 80, 900, 600)  << QList<QRect>{main}       << QRect(1700, 80, 900, 600);
+    QTest::newRow("display removed")      << QRect(-1500, 80, 900, 600) << QList<QRect>{main}       << QRect(510, 220, 900, 600);
+    QTest::newRow("title bar off screen") << QRect(100, -300, 900, 600) << QList<QRect>{main}       << QRect(510, 220, 900, 600);
+    QTest::newRow("too big when moved")   << QRect(3000, 80, 1600, 900) << QList<QRect>{small}      << QRect(0, 0, 800, 600);
+    QTest::newRow("nothing saved")        << QRect()                    << QList<QRect>{main}       << QRect();
+}
+
+void TestConfig::testRestoredWindowGeometry()
+{
+    QFETCH(QRect, saved);
+    QFETCH(QList<QRect>, screens);
+    QFETCH(QRect, expected);
+    QCOMPARE(restoredWindowGeometry(saved, screens), expected);
 }
 
 QTEST_MAIN(TestConfig)

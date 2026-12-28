@@ -8,10 +8,42 @@ import QtQuick3D
 import QtQuick3D.Helpers
 
 ApplicationWindow {
+    id: mainWindow
     width: 1024
     height: 768
-    visible: true
+    visible: false // shown once its saved position and size are set
     title: qsTr("Astroit")
+
+    // Position and size when not maximized: what to go back to, and what is saved.
+    // Recorded once a move or resize settles, because the geometry can change to the
+    // maximized one just before visibility does.
+    property rect normalGeometry: Qt.rect(0, 0, 0, 0)
+    function recordGeometry() {
+        if (visibility === Window.Windowed) normalGeometry = Qt.rect(x, y, width, height)
+    }
+    Timer { id: geometrySettled; interval: 300; onTriggered: mainWindow.recordGeometry() }
+    onXChanged: geometrySettled.restart()
+    onYChanged: geometrySettled.restart()
+    onWidthChanged: geometrySettled.restart()
+    onHeightChanged: geometrySettled.restart()
+
+    Component.onCompleted: {
+        let saved = app.savedWindow()
+        if (saved.width > 0) {
+            x = saved.x
+            y = saved.y
+            width = saved.width
+            height = saved.height
+            normalGeometry = saved
+        }
+        if (app.savedWindowMaximized()) showMaximized()
+        else show()
+    }
+
+    onClosing: {
+        recordGeometry()
+        app.saveWindow(normalGeometry, visibility === Window.Maximized)
+    }
 
     // Controls (header, footer, labels, buttons, fields) take their colours from this palette,
     // so they match app.darkTheme rather than whatever palette the platform supplies
@@ -413,6 +445,8 @@ ApplicationWindow {
 
     RowLayout {
         anchors.fill: parent
+        // the scene editor sits beside the content, not over it
+        anchors.rightMargin: sceneEditorPanel.visible ? sceneEditorPanel.width : 0
         spacing: 0
         layoutDirection: app.sidebarPosition === "Right" ? Qt.RightToLeft : Qt.LeftToRight
 
@@ -777,11 +811,13 @@ ApplicationWindow {
                 DirectionalLight {
                     eulerRotation.x: -30
                     eulerRotation.y: -30
+                    // so the sides facing away from the light aren't plain black
+                    ambientColor: Qt.rgba(0.3, 0.3, 0.3, 1.0)
                 }
 
-                // Simple Ground Plane
+                // Simple Ground Plane: 10 thick, its top at the foot of the dome and pier (-40)
                 Model {
-                    position: Qt.vector3d(0, -100, 0)
+                    position: Qt.vector3d(0, -45, 0)
                     scale: Qt.vector3d(10, 0.1, 10)
                     source: "#Cube"
                     materials: [
@@ -909,7 +945,9 @@ ApplicationWindow {
 
     Rectangle {
         id: sceneEditorPanel
-        width: 300
+        // always leave some of the scene visible, even if the window is now smaller
+        readonly property real maxWidth: Math.max(200, parent.width - app.sidebarWidth - 200)
+        width: Math.min(app.sceneEditorWidth, maxWidth)
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: parent.bottom
@@ -917,6 +955,40 @@ ApplicationWindow {
         color: app.darkTheme ? "#222222" : "#f0f0f0"
         border.color: "#444"
         z: 10 // Ensure it's above the 3D view
+
+        // Drag the left edge to resize; the width is saved when the drag ends
+        MouseArea {
+            id: sceneEditorResizer
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: 8
+            z: 1
+            hoverEnabled: true
+            cursorShape: Qt.SplitHCursor
+            property real grabOffset: 0
+            property int startWidth: 0
+
+            onPressed: (mouse) => {
+                grabOffset = mouse.x
+                startWidth = app.sceneEditorWidth
+            }
+            onPositionChanged: (mouse) => {
+                if (!pressed) return
+                let area = sceneEditorPanel.parent
+                let left = mapToItem(area, mouse.x, 0).x - grabOffset
+                app.sceneEditorWidth = Math.round(Math.min(area.width - left, sceneEditorPanel.maxWidth))
+            }
+            onReleased: if (app.sceneEditorWidth !== startWidth) app.saveConfig()
+
+            Rectangle {
+                anchors.left: parent.left
+                width: 3
+                height: parent.height
+                color: palette.highlight
+                visible: sceneEditorResizer.containsMouse || sceneEditorResizer.pressed
+            }
+        }
         
         ColumnLayout {
             anchors.fill: parent

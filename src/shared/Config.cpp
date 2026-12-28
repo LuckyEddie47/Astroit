@@ -40,6 +40,7 @@ void Config::setDefaults()
     m_gui.showGauges = true;
     m_gui.show3DView = true;
     m_gui.sidebarWidth = 280;
+    m_gui.sceneEditorWidth = 300;
     m_gui.sidebarPosition = "Left";
     
     // Default controllers
@@ -158,6 +159,16 @@ bool Config::loadFromFile(const QString& filePath, QString& errorMessage)
             if (gui["show_gauges"]) m_gui.showGauges = gui["show_gauges"].as<bool>();
             if (gui["show_3d_view"]) m_gui.show3DView = gui["show_3d_view"].as<bool>();
             if (gui["sidebar_width"]) m_gui.sidebarWidth = gui["sidebar_width"].as<int>();
+            if (gui["scene_editor_width"]) {
+                m_gui.sceneEditorWidth = qBound(GuiConfig::kMinSceneEditorWidth,
+                                                gui["scene_editor_width"].as<int>(),
+                                                GuiConfig::kMaxSceneEditorWidth);
+            }
+            if (YAML::Node window = gui["window"]) {
+                m_gui.window = QRect(window["x"].as<int>(0), window["y"].as<int>(0),
+                                     window["width"].as<int>(0), window["height"].as<int>(0));
+                m_gui.windowMaximized = window["maximized"].as<bool>(false);
+            }
             if (gui["sidebar_position"]) m_gui.sidebarPosition = QString::fromStdString(gui["sidebar_position"].as<std::string>());
         }
         
@@ -260,7 +271,17 @@ bool Config::saveToFile(const QString& filePath, QString& errorMessage)
         out << YAML::Key << "show_gauges" << YAML::Value << m_gui.showGauges;
         out << YAML::Key << "show_3d_view" << YAML::Value << m_gui.show3DView;
         out << YAML::Key << "sidebar_width" << YAML::Value << m_gui.sidebarWidth;
+        out << YAML::Key << "scene_editor_width" << YAML::Value << m_gui.sceneEditorWidth;
         out << YAML::Key << "sidebar_position" << YAML::Value << m_gui.sidebarPosition.toStdString();
+        if (m_gui.window.isValid()) {
+            out << YAML::Key << "window" << YAML::Value << YAML::BeginMap;
+            out << YAML::Key << "x" << YAML::Value << m_gui.window.x();
+            out << YAML::Key << "y" << YAML::Value << m_gui.window.y();
+            out << YAML::Key << "width" << YAML::Value << m_gui.window.width();
+            out << YAML::Key << "height" << YAML::Value << m_gui.window.height();
+            out << YAML::Key << "maximized" << YAML::Value << m_gui.windowMaximized;
+            out << YAML::EndMap;
+        }
         out << YAML::EndMap;
         
         out << YAML::EndMap;

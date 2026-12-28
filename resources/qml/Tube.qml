@@ -12,9 +12,9 @@ Node {
     // Resources
     PrincipledMaterial {
         id: tubeMaterial
-        baseColor: "#1a1a2e"
-        metalness: 0.6
-        roughness: 0.3
+        baseColor: "white"
+        metalness: 0.0  // painted, so it stays white whichever way it points
+        roughness: 0.5
         cullMode: PrincipledMaterial.NoCulling
     }
 

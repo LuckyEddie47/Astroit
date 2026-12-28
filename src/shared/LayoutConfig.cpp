@@ -92,10 +92,12 @@ void LayoutConfig::setDefaultScene()
 {
     m_sceneNodes.clear();
 
-    // Default 3D Scene setup
+    // Default 3D Scene setup. The origin is where the telescope attaches to the mount,
+    // so pier, mount and tube all have offset 0; the dome (radius 1) stands 0.4 below it.
     SceneNodeConfig dome;
     dome.id = "dome";
     dome.model = "Dome.qml";
+    dome.offset = QVector3D(0, -0.4f, 0);
     dome.motion.type = "rotation";
     dome.motion.axis = QVector3D(0, 1, 0);
     dome.motion.propertyLink = "Observatory.Azimuth";

@@ -23,6 +23,10 @@ Node {
         objectName: node.nodeId
         pickable: true
         source: "meshes/pier_mesh.mesh"
+        // The mesh is 1 unit tall, as tall as the dome. Shorten it to stand from the foot of
+        // the dome (-0.4) up to the bottom of a mount at the same offset (see MountAzimuth.qml).
+        scale: Qt.vector3d(1, 0.25, 1)
+        y: -0.4
         materials: [
             pierMaterial,
             pierMaterial,

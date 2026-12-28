@@ -4,6 +4,7 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
+#include <QRect>
 #include <QString>
 #include <QList>
 #include <QVariantMap>
@@ -50,13 +51,19 @@ struct GuiConfig {
     bool showGauges;
     bool show3DView;
     int sidebarWidth;
+    int sceneEditorWidth;  // scene editor panel; dragged in the GUI
+    static constexpr int kMinSceneEditorWidth = 260;
+    static constexpr int kMaxSceneEditorWidth = 1000;
     QString sidebarPosition;
+    QRect window;                  // main window when not maximized; invalid if never saved
+    bool windowMaximized = false;
     
     GuiConfig() 
         : theme("Dark")
         , showGauges(true)
         , show3DView(true)
         , sidebarWidth(280)
+        , sceneEditorWidth(300)
         , sidebarPosition("Left")
     {}
 };

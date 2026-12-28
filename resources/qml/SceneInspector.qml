@@ -36,12 +36,13 @@ Rectangle {
         }
         
         ScrollView {
+            id: propertiesScroll
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
             
             ColumnLayout {
-                width: parent.width - 20
+                width: propertiesScroll.availableWidth - 14 // room for the scroll bar
                 spacing: 10
                 enabled: activeNode !== null
                 

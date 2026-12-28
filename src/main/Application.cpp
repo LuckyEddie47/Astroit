@@ -3,6 +3,8 @@
 
 #include "Application.h"
 #include "Logger.h"
+#include "WindowGeometry.h"
+#include <QScreen>
 #include <QStandardPaths>
 #include <QDir>
 #include <QFile>
@@ -173,6 +175,36 @@ void Application::setSidebarWidth(int width)
         m_config.setGui(gui);
         emit sidebarWidthChanged();
     }
+}
+
+void Application::setSceneEditorWidth(int width)
+{
+    width = qBound(GuiConfig::kMinSceneEditorWidth, width, GuiConfig::kMaxSceneEditorWidth);
+    if (m_config.gui().sceneEditorWidth != width) {
+        GuiConfig gui = m_config.gui();
+        gui.sceneEditorWidth = width;
+        m_config.setGui(gui);
+        emit sceneEditorWidthChanged();
+    }
+}
+
+QRect Application::savedWindow() const
+{
+    QList<QRect> screens;
+    for (const QScreen* screen : QGuiApplication::screens())  // primary first
+        screens << screen->availableGeometry();
+    const QRect window = restoredWindowGeometry(m_config.gui().window, screens);
+    return window.isValid() ? window : QRect(0, 0, 0, 0);
+}
+
+void Application::saveWindow(const QRect& window, bool maximized)
+{
+    GuiConfig gui = m_config.gui();
+    if (!window.isValid() || (gui.window == window && gui.windowMaximized == maximized)) return;
+    gui.window = window;
+    gui.windowMaximized = maximized;
+    m_config.setGui(gui);
+    saveConfig();
 }
 
 void Application::setSidebarPosition(const QString& position)
