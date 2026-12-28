@@ -31,7 +31,7 @@ class ControllerProxy : public QObject
     Q_PROPERTY(QString shutterStatus READ shutterStatus NOTIFY shutterStatusChanged)
     Q_PROPERTY(QString sideOfPier READ sideOfPier NOTIFY sideOfPierChanged)
     // The controller's parsed values by property name, as used in "<Controller>.<Property>"
-    // links: Azimuth, Altitude, RA, Dec (numbers), Shutter, PierSide (text). This is the one
+    // links: Azimuth, Altitude, RA, Dec, ShutterPosition (numbers), Shutter, PierSide (text). This is the one
     // source for the sidebar, the dashboard widgets and the 3D scene. A property is absent until
     // a valid reply for it arrives, and is kept across disconnects as the last known value.
     // Replies to any other command are stored as received, under the command itself (":XX#").
@@ -59,6 +59,8 @@ public:
     static double parseDegrees(const QString& value, bool* ok = nullptr);
     // :RS# reply, e.g. "i,CLOSED#" or "2#" -> "Open", "Closed", "Opening", ... or "Unknown"
     static QString parseShutterStatus(const QString& value);
+    // :RS# reply -> how far open, 0 (closed) to 100 (open), or -1 if the reply doesn't say
+    static double parseShutterPosition(const QString& value);
     // :Gm# reply "E#", "W#" or "N#" -> "East", "West", "None" or "Unknown"
     static QString parsePierSide(const QString& value);
 

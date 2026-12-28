@@ -18,6 +18,6 @@ simulator:
       commands:
         - command: ":DZ#"       # dome azimuth (sweeps; this entry is not used)
           response: "306.640#"
-        - command: ":RS#"       # roof status, in the OCS reply format
-          response: "i,CLOSED#"
+        - command: ":RS#"       # roof status: "sweep" keeps opening and closing it (30 s each
+          response: "sweep"     # way); or a fixed reply in the OCS format, e.g. "i,CLOSED#"
           delay_ms: 50

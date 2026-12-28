@@ -8,6 +8,7 @@
 #include <QDir>
 #include <QDebug>
 #include <QTimer>
+#include <QElapsedTimer>
 #include <QMqttClient>
 #include <QMqttSubscription>
 #include <QMqttMessage>
@@ -49,6 +50,7 @@ public:
         m_updateTimer = new QTimer(this);
         connect(m_updateTimer, &QTimer::timeout, this, &MqttSimulator::updateMovement);
         m_updateTimer->start(100);
+        m_clock.start();
     }
     
     void start()
@@ -153,6 +155,11 @@ private slots:
 
         // Find response for this command
         const CommandResponse* cmdResp = m_config.findResponse(prefix, command);
+
+        if (command == ":RS#" && cmdResp && cmdResp->response == "sweep") {
+            sendResponse(prefix, command, shutterReply());
+            return;
+        }
         
         if (!cmdResp) {
             // Default response to prevent timeouts for common commands
@@ -207,6 +214,18 @@ private slots:
     }
     
 private:
+    // A shutter that keeps opening and closing, in the OCS's reply format (Roof.command.cpp)
+    QString shutterReply() const
+    {
+        const qint64 rest = 10000, travel = 30000;  // ms
+        const qint64 t = m_clock.elapsed() % (2 * (rest + travel));
+        if (t < rest) return "i,CLOSED#";
+        if (t < rest + travel) return QString("o,Travel: %1%#").arg((t - rest) * 100 / travel);
+        if (t < 2 * rest + travel) return "i,OPEN#";
+        return QString("c,Travel: %1%#").arg((t - 2 * rest - travel) * 100 / travel);
+    }
+
+    QElapsedTimer m_clock;
     SimulatorConfig m_config;
     QMqttClient* m_client;
     QList<QMqttSubscription*> m_subscriptions;

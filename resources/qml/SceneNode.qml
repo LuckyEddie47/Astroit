@@ -49,6 +49,9 @@ Node {
                 if (item) {
                     item.parent = motionNode
                     if (item.hasOwnProperty("nodeId")) item.nodeId = nodeData.id
+                    // for models with a moving part of their own, e.g. the dome's shutter
+                    if (item.hasOwnProperty("controller"))
+                        item.controller = Qt.binding(function() { return motionNode.targetController })
                 }
             }
         }

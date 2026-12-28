@@ -18,6 +18,8 @@ private slots:
     void parseDegrees();
     void parseShutterStatus_data();
     void parseShutterStatus();
+    void parseShutterPosition_data();
+    void parseShutterPosition();
     void parsePierSide_data();
     void parsePierSide();
     void parseEcho_data();
@@ -72,6 +74,16 @@ void TestParsers::parseShutterStatus_data()
     QTest::newRow("numeric opening")   << "2#"         << "Opening";
     QTest::newRow("numeric closed")    << "1#"         << "Closed";
     QTest::newRow("unknown")           << "i,MOVING#"  << "Unknown";
+    // the rest of the OCS firmware's replies (Roof.command.cpp, Strings_en.h)
+    QTest::newRow("OCS moving open")   << "o,Travel: 45%#" << "Opening";
+    QTest::newRow("OCS moving closed") << "c,Travel: 45%#" << "Closing";
+    QTest::newRow("OCS just started")  << "o,CLOSED#"      << "Opening";
+    QTest::newRow("OCS part way")      << "i,No Error#"    << "Stopped";
+    QTest::newRow("OCS waiting")       << "i,Waiting for mount to park#"      << "Stopped";
+    QTest::newRow("OCS warning")       << "i,Warning: Already open#"          << "Stopped";
+    QTest::newRow("OCS open fault")    << "i,Error: Open over time#"          << "Error";
+    QTest::newRow("OCS unsafe")        << "i,Error: Open while unsafe#"       << "Error";
+    QTest::newRow("OCS limit fault")   << "i,Error: Closed/opened limit sw on#" << "Error";
 }
 
 void TestParsers::parseShutterStatus()
@@ -79,6 +91,29 @@ void TestParsers::parseShutterStatus()
     QFETCH(QString, reply);
     QFETCH(QString, expected);
     QCOMPARE(ControllerProxy::parseShutterStatus(reply), expected);
+}
+
+void TestParsers::parseShutterPosition_data()
+{
+    QTest::addColumn<QString>("reply");
+    QTest::addColumn<double>("expected");
+
+    QTest::newRow("closed")         << "i,CLOSED#"      << 0.0;
+    QTest::newRow("open")           << "i,OPEN#"        << 100.0;
+    QTest::newRow("opening")        << "o,Travel: 30%#" << 30.0;
+    QTest::newRow("closing")        << "c,Travel: 30%#" << 70.0;   // 30% of the way to closed
+    QTest::newRow("over 100%")      << "o,Travel: 108%#" << 100.0; // time based, can overrun
+    QTest::newRow("below 0%")       << "c,Travel: -3%#" << 100.0;
+    QTest::newRow("just started")   << "o,CLOSED#"      << -1.0;
+    QTest::newRow("part way")       << "i,No Error#"    << -1.0;
+    QTest::newRow("fault")          << "i,Error: Open over time#" << -1.0;
+}
+
+void TestParsers::parseShutterPosition()
+{
+    QFETCH(QString, reply);
+    QFETCH(double, expected);
+    QCOMPARE(ControllerProxy::parseShutterPosition(reply), expected);
 }
 
 void TestParsers::parsePierSide_data()

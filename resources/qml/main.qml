@@ -604,6 +604,7 @@ ApplicationWindow {
                     ShutterStatus {
                         Layout.alignment: Qt.AlignHCenter
                         status: observatoryController ? observatoryController.shutterStatus : "Unknown"
+                        position: observatoryController ? observatoryController.values.ShutterPosition : undefined
                         visible: observatoryController !== null
                         opacity: observatoryController && observatoryController.stale ? staleOpacity : 1.0
                         color: app.darkTheme ? "#333333" : "white"

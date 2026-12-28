@@ -8,8 +8,9 @@ import QtQuick.Controls
 Rectangle {
     id: root
     property string status: "Unknown"
+    property var position: undefined // percent open, shown while moving or stopped part way
 
-    width: 180
+    width: 195
     height: 60
     color: "white"
     radius: 5
@@ -18,7 +19,7 @@ Rectangle {
     RowLayout {
         anchors.fill: parent
         anchors.margins: 10
-        spacing: 15
+        spacing: 10
 
         // Visual indicator
         Rectangle {
@@ -28,7 +29,7 @@ Rectangle {
             color: {
                 if (root.status === "Open")
                     return "#4CAF50";    // Green
-                if (root.status === "Closed")
+                if (root.status === "Closed" || root.status === "Error")
                     return "#F44336";  // Red
                 if (root.status === "Opening" || root.status === "Closing")
                     return "#FFC107"; // Amber
@@ -57,8 +58,9 @@ Rectangle {
                 font.pixelSize: 12
             }
             Label {
-                text: root.status
-                font.pixelSize: 16
+                text: root.position !== undefined && ["Opening", "Closing", "Stopped"].indexOf(root.status) >= 0
+                        ? qsTr("%1 · %2% open").arg(root.status).arg(Math.round(root.position)) : root.status
+                font.pixelSize: root.status === "Open" || root.status === "Closed" ? 16 : 12
             }
         }
     }

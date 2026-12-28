@@ -81,6 +81,10 @@ void ControllerProxy::onDataUpdated(const QString& controllerName, const QString
     } else if (command == ":GD#") {
         setAngle("Dec", &ControllerProxy::decChanged);
     } else if (command == ":RS#") {
+        // the position first, so it's current when the status change is seen; it stays at the
+        // last known one if the reply doesn't say (stopped part way, or an error)
+        double position = parseShutterPosition(value);
+        if (position >= 0.0) setValue("ShutterPosition", position);
         if (setValue("Shutter", parseShutterStatus(value))) emit shutterStatusChanged();
     } else if (command == ":Gm#") {
         // :Gm# is side of pier; :GS# is sidereal time, not pier side
@@ -142,16 +146,42 @@ double ControllerProxy::parseDegrees(const QString& value, bool* ok)
 
 QString ControllerProxy::parseShutterStatus(const QString& value)
 {
-    // OCS replies like "i,CLOSED#"; numeric codes are also accepted.
-    // Check the -ING states first: "OPENING" contains "OPEN".
-    QString val = value.toUpper();
-    if (val.startsWith('2') || val.contains("OPENING")) return "Opening";
-    if (val.startsWith('3') || val.contains("CLOSING")) return "Closing";
-    if (val.startsWith('0') || val.contains("OPEN")) return "Open";
-    if (val.startsWith('1') || val.contains("CLOSED")) return "Closed";
-    if (val.startsWith('4') || val.contains("STOPPED")) return "Stopped";
-    if (val.startsWith('5') || val.contains("ERROR")) return "Error";
+    QString val = value.trimmed().toUpper();
+    if (val.endsWith('#')) val.chop(1);
+
+    // OCS (Roof.command.cpp): "<o|c|i>,<text>" for opening, closing or idle. The text is OPEN
+    // or CLOSED at a limit switch, otherwise a message: "Travel: 45%", "No Error",
+    // "Error: Open over time"... so only the whole words OPEN and CLOSED are positions.
+    if (val.startsWith("O,")) return "Opening";
+    if (val.startsWith("C,")) return "Closing";
+    const bool idle = val.startsWith("I,");
+    if (idle) val.remove(0, 2);
+
+    // Plain words and numeric codes are also accepted
+    if (val == "OPEN" || val == "0") return "Open";
+    if (val == "CLOSED" || val == "1") return "Closed";
+    if (val == "OPENING" || val == "2") return "Opening";
+    if (val == "CLOSING" || val == "3") return "Closing";
+    if (val == "STOPPED" || val == "4") return "Stopped";
+    if (val.startsWith("ERROR") || val == "5") return "Error";
+    // idle between the limits, without an error
+    if (idle && (val == "NO ERROR" || val.startsWith("WARNING") || val.startsWith("WAITING"))) return "Stopped";
     return "Unknown";
+}
+
+double ControllerProxy::parseShutterPosition(const QString& value)
+{
+    const QString status = parseShutterStatus(value);
+    if (status == "Open") return 100.0;
+    if (status == "Closed") return 0.0;
+    if (status != "Opening" && status != "Closing") return -1.0;
+
+    // Progress of the move in hand: 100% is open when opening, closed when closing
+    static const QRegularExpression re("TRAVEL:\\s*(-?\\d+)%", QRegularExpression::CaseInsensitiveOption);
+    const QRegularExpressionMatch match = re.match(value);
+    if (!match.hasMatch()) return -1.0;
+    const double progress = qBound(0.0, match.captured(1).toDouble(), 100.0);
+    return status == "Opening" ? progress : 100.0 - progress;
 }
 
 QString ControllerProxy::parsePierSide(const QString& value)

@@ -17,6 +17,7 @@ private slots:
     void parsesRepliesIntoNamedValues();
     void absentUntilReceived();
     void keepsLastValueOnBadReply();
+    void shutterKeepsPositionWhenStopped();
     void ignoresOtherControllers();
     void notifiesOnlyOnChange();
     void keepsUnknownCommandReplies();
@@ -75,6 +76,19 @@ void TestControllerValues::keepsLastValueOnBadReply()
     QCOMPARE(mount.altitude(), 45.0);
 }
 
+void TestControllerValues::shutterKeepsPositionWhenStopped()
+{
+    ControllerManager manager;
+    ControllerProxy dome("Observatory", &manager);
+    emit manager.controllerDataUpdated("Observatory", ":RS#", "i,No Error");
+    QVERIFY(!dome.values().contains("ShutterPosition"));
+
+    emit manager.controllerDataUpdated("Observatory", ":RS#", "o,Travel: 40%");
+    emit manager.controllerDataUpdated("Observatory", ":RS#", "i,Error: Open over time");
+    QCOMPARE(dome.values().value("ShutterPosition"), QVariant(40.0));
+    QCOMPARE(dome.shutterStatus(), QString("Error"));
+}
+
 void TestControllerValues::ignoresOtherControllers()
 {
     ControllerManager manager;
@@ -111,7 +125,8 @@ void TestControllerValues::everyDefaultCapabilityGetsAValue()
     for (const QString& type : {QString("Observatory"), QString("Telescope")}) {
         ControllerProxy proxy(type, &manager);
         for (const PropertyDefinition& prop : caps.getProperties(type)) {
-            emit manager.controllerDataUpdated(type, prop.command, "10");
+            // valid for every command: an angle, and the numeric code for a closed shutter
+            emit manager.controllerDataUpdated(type, prop.command, "1");
             QVERIFY2(proxy.values().contains(prop.name), qPrintable(type + "." + prop.name));
         }
     }

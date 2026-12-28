@@ -72,6 +72,7 @@ void CapabilityRegistry::setDefaults()
     obsProps << PropertyDefinition{"Azimuth", ":DZ#", "Dome Azimuth", "deg", "numeric"};
     obsProps << PropertyDefinition{"Altitude", ":GA#", "Dome Altitude", "deg", "numeric"};
     obsProps << PropertyDefinition{"Shutter", ":RS#", "Shutter Status", "", "binary"};
+    obsProps << PropertyDefinition{"ShutterPosition", ":RS#", "Shutter Position (0 closed, 100 open)", "%", "numeric"};
     m_capabilities["Observatory"] = obsProps;
 
     // Telescope defaults
