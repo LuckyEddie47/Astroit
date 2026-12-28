@@ -43,6 +43,13 @@ public:
     // Find property by name
     Q_INVOKABLE QVariantMap getProperty(const QString& controllerType, const QString& propertyName) const;
 
+    // How to show a value of a property, the same wherever it's shown: text (with its unit; a
+    // dash if there is no value yet), value (a number, or null), and for a gauge min, max and
+    // wraps (true if max is the same place as min: a compass, or hours of RA).
+    // compact: for small spaces, e.g. "16h 14m" rather than "16h 14m 48s".
+    Q_INVOKABLE QVariantMap reading(const QString& controllerType, const QString& propertyName,
+                                    const QVariant& value, bool compact = false) const;
+
     // Load/Save to YAML
     bool loadFromFile(const QString& filePath, QString& errorMessage);
     bool saveToFile(const QString& filePath, QString& errorMessage);

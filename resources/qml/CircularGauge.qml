@@ -2,82 +2,117 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import QtQuick
-import QtQuick.Shapes
+import "gauge.js" as Gauge
 
+// Dial for a number: a full circle if the scale wraps round (azimuth, RA), otherwise three
+// quarters of one. Everything scales with its size.
 Item {
     id: root
-    property double value: 0
-    property double minValue: 0
-    property double maxValue: 360
-    property string unit: "°"
+    property var reading: ({}) // see CapabilityRegistry::reading; use a compact one
     property string label: ""
     property color needleColor: "red"
     property color scaleColor: "#333333"
+    property bool focused: false // highlighted along with its controller's scene parts
 
-    width: 200
-    height: 200
+    implicitWidth: 180
+    implicitHeight: 180
 
-    Rectangle {
-        anchors.fill: parent
-        radius: width / 2
-        color: "#f8f8f8"
-        border.color: "#dddddd"
-        border.width: 2
+    readonly property real minValue: reading.min !== undefined ? reading.min : 0
+    readonly property real maxValue: reading.max > minValue ? reading.max : minValue + 1
+    readonly property bool wraps: reading.wraps === true
+    readonly property real range: maxValue - minValue
+    readonly property real sweep: wraps ? 360 : 270
+    readonly property real startAngle: wraps ? 0 : -135
+    readonly property real step: Gauge.step(range, wraps ? 12 : 8)
+    readonly property bool hasValue: typeof reading.value === "number"
+
+    // later: once everything above has caught up with the new reading
+    onReadingChanged: Qt.callLater(moveNeedle)
+    onRangeChanged: placed = false
+    onSweepChanged: placed = false
+
+    property bool placed: false // the first value is shown at once
+    function moveNeedle() {
+        if (!hasValue) return
+        let part = (reading.value - minValue) / range
+        if (!wraps) part = Math.max(0, Math.min(1, part))
+        let change = startAngle + part * sweep - needle.rotation
+        if (wraps) change -= 360 * Math.round(change / 360) // the short way: 359 to 1 is 2 degrees
+        if (Math.abs(change) < 0.01) return
+        turn.stop()
+        if (placed) {
+            turn.to = needle.rotation + change
+            turn.start()
+        } else {
+            needle.rotation += change
+        }
+        placed = true
     }
 
-    // Scale markings
-    Repeater {
-        model: 12
-        delegate: Item {
-            width: root.width
-            height: root.height
-            rotation: index * 30
+    Item {
+        id: dial
+        width: 200
+        height: 200
+        anchors.centerIn: parent
+        scale: Math.min(root.width, root.height) / 200
 
-            Rectangle {
-                anchors.top: parent.top
-                anchors.topMargin: 5
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 2
-                height: 10
-                color: root.scaleColor
-            }
+        Rectangle {
+            anchors.fill: parent
+            radius: width / 2
+            color: "#f8f8f8"
+            border.color: root.focused ? focusColor : "#dddddd"
+            border.width: root.focused ? 5 : 2
+        }
 
-            Text {
-                anchors.top: parent.top
-                anchors.topMargin: 18
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: (index * 30).toString()
-                font.pixelSize: 10
-                color: root.scaleColor
-                rotation: -parent.rotation
+        Repeater {
+            // when the scale wraps, its last mark would be on top of the first
+            model: Math.floor(root.range / root.step + 0.001) + (root.wraps ? 0 : 1)
+            delegate: Item {
+                width: dial.width
+                height: dial.height
+                rotation: root.startAngle + index * root.step / root.range * root.sweep
+
+                Rectangle {
+                    y: 6
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 2
+                    height: 10
+                    color: root.scaleColor
+                }
+                Text {
+                    y: 18
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: Gauge.label(root.minValue + index * root.step)
+                    font.pixelSize: 11
+                    color: root.scaleColor
+                    rotation: -parent.rotation
+                }
             }
         }
-    }
 
-    // Needle
-    Item {
-        id: needle
-        width: parent.width
-        height: parent.height
-        rotation: (root.value - root.minValue) / (root.maxValue - root.minValue) * 360
+        Item {
+            id: needle
+            anchors.fill: parent
+            visible: root.hasValue
 
-        Behavior on rotation {
             NumberAnimation {
+                id: turn
+                target: needle
+                property: "rotation"
                 duration: 500
                 easing.type: Easing.OutQuad
             }
+
+            Rectangle {
+                anchors.bottom: parent.verticalCenter
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 4
+                height: parent.height / 2 - 34
+                color: root.needleColor
+                radius: 2
+            }
         }
 
-        Rectangle {
-            anchors.bottom: parent.verticalCenter
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 4
-            height: parent.height / 2 - 20
-            color: root.needleColor
-            radius: 2
-        }
-
-        // Pivot
         Rectangle {
             anchors.centerIn: parent
             width: 12
@@ -85,27 +120,30 @@ Item {
             radius: 6
             color: "#444444"
         }
-    }
 
-    // Label and Value
-    Column {
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 40
-        anchors.horizontalCenter: parent.horizontalCenter
-        spacing: 2
-
-        Text {
+        Column {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.label
-            font.bold: true
-            font.pixelSize: 12
-        }
+            y: 110
+            spacing: 2
 
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: root.value.toFixed(1) + root.unit
-            font.pixelSize: 16
-            color: "#222222"
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(implicitWidth, 130)
+                elide: Text.ElideRight
+                text: root.label
+                font.bold: true
+                font.pixelSize: 13
+                style: Text.Outline // readable with the needle behind it
+                styleColor: "#f8f8f8"
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.reading.text || "\u2014"
+                font.pixelSize: 17
+                style: Text.Outline // readable with the needle behind it
+                styleColor: "#f8f8f8"
+                color: "#222222"
+            }
         }
     }
 }

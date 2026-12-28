@@ -9,6 +9,7 @@
 #include <QList>
 #include <QVector3D>
 #include <QObject>
+#include <QtNumeric>
 #include <QUrl>
 #include "ValueMappingEngine.h"
 
@@ -20,6 +21,10 @@ struct WidgetConfig {
     QString label;
     double x = 0;
     double y = 0;
+    double width = 0;     // 0: the usual size for its type
+    double height = 0;
+    double min = qQNaN(); // ends of a gauge's scale; NaN: the property's usual range
+    double max = qQNaN();
     QString propertyLink; // e.g. "Telescope.Azimuth"
     MappingDefinition mapping;
 };

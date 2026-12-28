@@ -15,6 +15,10 @@ class TestLayout : public QObject
     Q_OBJECT
 
 private slots:
+    void testReading_data();
+    void testReading();
+    void testReadingRange();
+    void testWidgetSizeAndScale();
     void testReset();
     void testFailedSaveKeepsOldFile();
     void testImportModel();
@@ -391,6 +395,80 @@ void TestLayout::testReset()
 
     layout.undoLoadScene();
     QCOMPARE(layout.sceneNodes().at(0).id, QString("mine"));
+}
+
+void TestLayout::testReading_data()
+{
+    QTest::addColumn<QString>("type");
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<QVariant>("value");
+    QTest::addColumn<QString>("full");
+    QTest::addColumn<QString>("compact");
+    const QString o = "Observatory", t = "Telescope";
+    QTest::newRow("azimuth") << o << "Azimuth" << QVariant(306.64) << "306.64°" << "306.6°";
+    QTest::newRow("RA") << t << "RA" << QVariant(16 + 14 / 60.0 + 48 / 3600.0) << "16h 14m 48s" << "16h 15m";
+    QTest::newRow("RA carries") << t << "RA" << QVariant(5.99999) << "06h 00m 00s" << "06h 00m";
+    QTest::newRow("RA wraps") << t << "RA" << QVariant(23.99999) << "00h 00m 00s" << "00h 00m";
+    QTest::newRow("Dec") << t << "Dec" << QVariant(43 + 59 / 60.0 + 5 / 3600.0) << "+43° 59′ 05″" << "+43° 59′";
+    QTest::newRow("Dec just south") << t << "Dec" << QVariant(-0.5) << "-00° 30′ 00″" << "-00° 30′";
+    QTest::newRow("percent") << o << "ShutterPosition" << QVariant(45.0) << "45%" << "45%";
+    QTest::newRow("state") << o << "Shutter" << QVariant("Opening") << "Opening" << "Opening";
+    QTest::newRow("nothing yet") << o << "Azimuth" << QVariant() << "—" << "—";
+    QTest::newRow("raw reply") << o << "Other" << QVariant("12#") << "12" << "12";
+    QTest::newRow("no property") << "" << "" << QVariant(3.14159) << "3.14" << "3.1";
+}
+
+void TestLayout::testReading()
+{
+    QFETCH(QString, type);
+    QFETCH(QString, name);
+    QFETCH(QVariant, value);
+    QFETCH(QString, full);
+    QFETCH(QString, compact);
+    const CapabilityRegistry caps;
+    QCOMPARE(caps.reading(type, name, value).value("text").toString(), full);
+    QCOMPARE(caps.reading(type, name, value, true).value("text").toString(), compact);
+}
+
+void TestLayout::testReadingRange()
+{
+    const CapabilityRegistry caps;
+    auto range = [&](const char* type, const char* name) {
+        const QVariantMap r = caps.reading(type, name, 1.0);
+        return QString("%1 %2 %3").arg(r["min"].toDouble()).arg(r["max"].toDouble()).arg(r["wraps"].toBool());
+    };
+    QCOMPARE(range("Telescope", "Azimuth"), QString("0 360 1"));
+    QCOMPARE(range("Telescope", "RA"), QString("0 24 1"));
+    QCOMPARE(range("Telescope", "Altitude"), QString("-90 90 0"));
+    QCOMPARE(range("Telescope", "Dec"), QString("-90 90 0"));
+    QCOMPARE(range("Observatory", "ShutterPosition"), QString("0 100 0"));
+}
+
+void TestLayout::testWidgetSizeAndScale()
+{
+    QTemporaryDir dir;
+    const QString path = dir.filePath("layout.yaml");
+    QString error;
+    LayoutConfig saved;
+    saved.clear();
+    saved.addWidget({{"id", "a"}, {"type", "Analog"}, {"width", 300}, {"height", 250}, {"min", "0"}, {"max", 90}});
+    saved.addWidget({{"id", "b"}, {"type", "Analog"}});
+    QVERIFY(saved.saveToFile(path, error));
+
+    LayoutConfig loaded;
+    QVERIFY2(loaded.loadFromFile(path, error), qPrintable(error));
+    const QVariantMap a = loaded.widgetsVariant().at(0).toMap(), b = loaded.widgetsVariant().at(1).toMap();
+    QCOMPARE(a["width"].toDouble(), 300.0);
+    QCOMPARE(a["height"].toDouble(), 250.0);
+    QCOMPARE(a["min"].toDouble(), 0.0);
+    QCOMPARE(a["max"].toDouble(), 90.0);
+    QCOMPARE(b["width"].toDouble(), 0.0);
+    QVERIFY(!b.contains("min") && !b.contains("max"));
+
+    // emptying a field goes back to automatic; nonsense does too
+    loaded.updateWidget("a", {{"min", QVariant::fromValue(nullptr)}, {"max", "x"}});
+    QVERIFY(!loaded.widgetsVariant().at(0).toMap().contains("min"));
+    QVERIFY(!loaded.widgetsVariant().at(0).toMap().contains("max"));
 }
 
 QTEST_MAIN(TestLayout)

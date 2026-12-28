@@ -4,42 +4,50 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../states.js" as States
 
-Rectangle {
-    id: widgetRoot
-    width: 140
-    height: 60
-    radius: 4
-    color: app.darkTheme ? "#2d2d2d" : "white"
-    border.color: isSelected ? "blue" : (app.darkTheme ? "#444" : "#ccc")
-    border.width: isSelected ? 2 : 1
-    
-    property string label: "Status"
-    property var value: null // null until something is received
-    property string propertyLink: ""
-    property var mapping: null
-    property bool isSelected: false
+// A light with the state in words. Known states have their own colours; anything else, or a
+// widget with its own on/off mapping, is green for on and red for off.
+WidgetFrame {
+    id: widget
+    implicitWidth: 140
+    implicitHeight: 60
+
+    readonly property bool known: !!source && source.rawValue !== undefined
+    readonly property string stateColor: {
+        if (!known) return "#9E9E9E"
+        let mapping = source.widgetData.mapping || {}
+        return (mapping.type !== "binary" && States.color(String(source.rawValue)))
+            || (source.isOn ? "#4CAF50" : "#F44336")
+    }
 
     RowLayout {
         anchors.fill: parent
         anchors.margins: 10
-        spacing: 15
-        
+        spacing: 12
+
         Rectangle {
-            width: 20
-            height: 20
-            radius: 10
-            color: widgetRoot.value === null || widgetRoot.value === undefined ? "gray" : (widgetRoot.value ? "green" : "red")
-            
+            implicitWidth: Math.min(40, Math.max(12, widget.height - 40))
+            implicitHeight: implicitWidth
+            radius: width / 2
+            color: widget.stateColor
             Behavior on color { ColorAnimation { duration: 200 } }
         }
-        
-        Label {
-            text: widgetRoot.label
-            font.bold: true
-            color: app.darkTheme ? "white" : "black"
-            Layout.fillWidth: true
-            elide: Text.ElideRight
+        ColumnLayout {
+            spacing: 2
+            Label {
+                text: widget.label
+                font.bold: true
+                color: widget.textColor
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+            }
+            Label {
+                text: widget.known ? widget.reading.text : "\u2014"
+                color: widget.textColor
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+            }
         }
     }
 }

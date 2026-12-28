@@ -83,9 +83,9 @@ ApplicationWindow {
         return !!ctrl && ctrl.values[name] !== undefined
     }
 
-    // the formatted value, or a dash while nothing has been received for it
-    function shown(ctrl, name, text) {
-        return received(ctrl, name) ? text : "\u2014"
+    // How to show one of a controller's values; see CapabilityRegistry::reading
+    function reading(ctrl, name, compact) {
+        return caps.reading(ctrl ? ctrl.name : "", name, ctrl ? ctrl.values[name] : undefined, compact === true)
     }
 
     // e.g. "Offline · last update 11:42:07", for a controller whose values are stale
@@ -653,93 +653,16 @@ ApplicationWindow {
                         }
                     }
 
-                    // Data display
-                    Rectangle {
+                    ControllerPanel {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: observatoryColumn.implicitHeight + 20
-                        color: app.darkTheme ? "#333333" : "white"
-                        radius: 5
-                        readonly property bool focused: observatoryController !== null && focusedController === observatoryController.name
-                        border.color: focused ? focusColor : "#cccccc"
-                        border.width: focused ? 3 : 1
-                        visible: observatoryController !== null
-                        TapHandler { onTapped: toggleFocus(observatoryController.name) }
-                        HoverHandler { cursorShape: Qt.PointingHandCursor }
-
-                        ColumnLayout {
-                            id: observatoryColumn
-                            anchors.fill: parent
-                            anchors.margins: 10
-
-                            Label {
-                                text: observatoryController ? observatoryController.name : ""
-                                font.bold: true
-                                color: app.darkTheme ? "white" : "black"
-                            }
-
-                            Label {
-                                visible: text !== ""
-                                text: staleText(observatoryController)
-                                color: "orange"
-                                font.italic: true
-                            }
-
-                            GridLayout {
-                                columns: 2
-                                opacity: observatoryController && observatoryController.stale ? staleOpacity : 1.0
-                                Label {
-                                    text: "Azimuth:"
-                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
-                                }
-                                Label {
-                                    text: shown(observatoryController, "Azimuth", observatoryController ? observatoryController.azimuth.toFixed(2) + "°" : "")
-                                    color: app.darkTheme ? "white" : "black"
-                                }
-
-                                Label {
-                                    text: "Altitude:"
-                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
-                                    visible: received(observatoryController, "Altitude")
-                                }
-                                Label {
-                                    text: shown(observatoryController, "Altitude", observatoryController ? observatoryController.altitude.toFixed(2) + "°" : "")
-                                    visible: received(observatoryController, "Altitude")
-                                    color: app.darkTheme ? "white" : "black"
-                                }
-
-                                Label {
-                                    text: "RA:"
-                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
-                                    visible: received(observatoryController, "RA")
-                                }
-                                Label {
-                                    text: shown(observatoryController, "RA", observatoryController ? observatoryController.ra.toFixed(3) : "")
-                                    visible: received(observatoryController, "RA")
-                                    color: app.darkTheme ? "white" : "black"
-                                }
-
-                                Label {
-                                    text: "Dec:"
-                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
-                                    visible: received(observatoryController, "Dec")
-                                }
-                                Label {
-                                    text: shown(observatoryController, "Dec", observatoryController ? observatoryController.dec.toFixed(3) : "")
-                                    visible: received(observatoryController, "Dec")
-                                    color: app.darkTheme ? "white" : "black"
-                                }
-
-                                Label {
-                                    text: "Shutter:"
-                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
-                                }
-                                Label {
-                                    text: shown(observatoryController, "Shutter", observatoryController ? observatoryController.shutterStatus : "")
-                                    color: observatoryController && observatoryController.shutterStatus === "Error" ? "red" : (app.darkTheme ? "white" : "black")
-                                    font.bold: true
-                                }
-                            }
-                        }
+                        controller: observatoryController
+                        rows: [
+                            { name: "Azimuth", label: qsTr("Azimuth") },
+                            { name: "Altitude", label: qsTr("Altitude"), optional: true },
+                            { name: "RA", label: qsTr("RA"), optional: true },
+                            { name: "Dec", label: qsTr("Dec"), optional: true },
+                            { name: "Shutter", label: qsTr("Shutter") }
+                        ]
                     }
 
                     ShutterStatus {
@@ -756,86 +679,16 @@ ApplicationWindow {
                         color: app.darkTheme ? "#333333" : "white"
                     }
 
-                    // Telescope Data display
-                    Rectangle {
+                    ControllerPanel {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: telescopeColumn.implicitHeight + 20
-                        color: app.darkTheme ? "#333333" : "white"
-                        radius: 5
-                        readonly property bool focused: telescopeController !== null && focusedController === telescopeController.name
-                        border.color: focused ? focusColor : "#cccccc"
-                        border.width: focused ? 3 : 1
-                        visible: telescopeController !== null
-                        TapHandler { onTapped: toggleFocus(telescopeController.name) }
-                        HoverHandler { cursorShape: Qt.PointingHandCursor }
-
-                        ColumnLayout {
-                            id: telescopeColumn
-                            anchors.fill: parent
-                            anchors.margins: 10
-
-                            Label {
-                                text: telescopeController ? telescopeController.name : ""
-                                font.bold: true
-                                color: app.darkTheme ? "white" : "black"
-                            }
-
-                            Label {
-                                visible: text !== ""
-                                text: staleText(telescopeController)
-                                color: "orange"
-                                font.italic: true
-                            }
-
-                            GridLayout {
-                                columns: 2
-                                opacity: telescopeController && telescopeController.stale ? staleOpacity : 1.0
-                                Label {
-                                    text: "Azimuth:"
-                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
-                                }
-                                Label {
-                                    text: shown(telescopeController, "Azimuth", telescopeController ? telescopeController.azimuth.toFixed(2) + "°" : "")
-                                    color: app.darkTheme ? "white" : "black"
-                                }
-
-                                Label {
-                                    text: "Altitude:"
-                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
-                                }
-                                Label {
-                                    text: shown(telescopeController, "Altitude", telescopeController ? telescopeController.altitude.toFixed(2) + "°" : "")
-                                    color: app.darkTheme ? "white" : "black"
-                                }
-
-                                Label {
-                                    text: "RA:"
-                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
-                                }
-                                Label {
-                                    text: shown(telescopeController, "RA", telescopeController ? telescopeController.ra.toFixed(3) : "")
-                                    color: app.darkTheme ? "white" : "black"
-                                }
-
-                                Label {
-                                    text: "Dec:"
-                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
-                                }
-                                Label {
-                                    text: shown(telescopeController, "Dec", telescopeController ? telescopeController.dec.toFixed(3) : "")
-                                    color: app.darkTheme ? "white" : "black"
-                                }
-
-                                Label {
-                                    text: "Side of Pier:"
-                                    color: app.darkTheme ? "#bbbbbb" : "#666666"
-                                }
-                                Label {
-                                    text: shown(telescopeController, "PierSide", telescopeController ? telescopeController.sideOfPier : "")
-                                    color: app.darkTheme ? "white" : "black"
-                                }
-                            }
-                        }
+                        controller: telescopeController
+                        rows: [
+                            { name: "Azimuth", label: qsTr("Azimuth") },
+                            { name: "Altitude", label: qsTr("Altitude") },
+                            { name: "RA", label: qsTr("RA") },
+                            { name: "Dec", label: qsTr("Dec") },
+                            { name: "PierSide", label: qsTr("Side of Pier") }
+                        ]
                     }
 
                     ColumnLayout {
@@ -853,30 +706,36 @@ ApplicationWindow {
 
                         CircularGauge {
                             Layout.alignment: Qt.AlignHCenter
-                            label: "Dome Azimuth"
-                            value: observatoryController ? observatoryController.azimuth : 0
+                            visible: observatoryController !== null
+                            label: qsTr("Dome Azimuth")
+                            reading: mainWindow.reading(observatoryController, "Azimuth", true)
+                            focused: observatoryController !== null && focusedController === observatoryController.name
                             opacity: observatoryController && observatoryController.stale ? staleOpacity : 1.0
-                            width: 180
-                            height: 180
+                            TapHandler { onTapped: toggleFocus(observatoryController.name) }
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
                         }
 
                         CircularGauge {
                             Layout.alignment: Qt.AlignHCenter
-                            label: "Mount Azimuth"
-                            value: telescopeController ? telescopeController.azimuth : 0
+                            visible: telescopeController !== null
+                            label: qsTr("Mount Azimuth")
+                            reading: mainWindow.reading(telescopeController, "Azimuth", true)
+                            focused: telescopeController !== null && focusedController === telescopeController.name
                             opacity: telescopeController && telescopeController.stale ? staleOpacity : 1.0
-                            width: 180
-                            height: 180
                             needleColor: "blue"
+                            TapHandler { onTapped: toggleFocus(telescopeController.name) }
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
                         }
 
                         LevelGauge {
                             Layout.alignment: Qt.AlignHCenter
-                            label: "Altitude"
-                            value: telescopeController ? telescopeController.altitude : 0
+                            visible: telescopeController !== null
+                            label: qsTr("Altitude")
+                            reading: mainWindow.reading(telescopeController, "Altitude", true)
+                            focused: telescopeController !== null && focusedController === telescopeController.name
                             opacity: telescopeController && telescopeController.stale ? staleOpacity : 1.0
-                            width: 80
-                            height: 180
+                            TapHandler { onTapped: toggleFocus(telescopeController.name) }
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
                         }
                     }
 

@@ -3,44 +3,36 @@
 
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 
-Rectangle {
-    id: widgetRoot
-    width: 120
-    height: 80
-    radius: 4
-    color: app.darkTheme ? "#2d2d2d" : "white"
-    border.color: isSelected ? "blue" : (app.darkTheme ? "#444" : "#ccc")
-    border.width: isSelected ? 2 : 1
-    
-    property string label: "Value"
-    property var value: null // null until something is received
-    property string propertyLink: ""
-    property var mapping: null
-    property bool isSelected: false
+WidgetFrame {
+    id: widget
+    implicitWidth: 120
+    implicitHeight: 80
 
-    ColumnLayout {
-        anchors.fill: parent
+    Label {
+        id: caption
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
         anchors.margins: 8
-        spacing: 4
-        
-        Label {
-            text: widgetRoot.label
-            font.pixelSize: 12
-            color: app.darkTheme ? "#aaa" : "#666"
-            Layout.fillWidth: true
-            elide: Text.ElideRight
-        }
-        
-        Label {
-            text: widgetRoot.value === null || widgetRoot.value === undefined ? "\u2014"
-                : typeof widgetRoot.value === "number" ? widgetRoot.value.toFixed(2) : widgetRoot.value
-            font.pixelSize: 24
-            font.bold: true
-            color: app.darkTheme ? "white" : "black"
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
-        }
+        text: widget.label
+        font.pixelSize: Math.max(12, widget.height * 0.15)
+        color: app.darkTheme ? "#aaa" : "#666"
+        elide: Text.ElideRight
+    }
+    Label {
+        anchors.top: caption.bottom
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: 6
+        text: widget.reading.text || "\u2014"
+        fontSizeMode: Text.Fit // as large as fits: "+43\u00b0 59\u2032 06\u2033" is longer than "45.00\u00b0"
+        minimumPixelSize: 10
+        font.pixelSize: Math.max(24, widget.height * 0.45)
+        font.bold: true
+        color: widget.textColor
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
     }
 }

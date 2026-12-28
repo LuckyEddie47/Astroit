@@ -260,6 +260,10 @@ QVariantList LayoutConfig::widgetsVariant() const
         map["label"] = w.label;
         map["x"] = w.x;
         map["y"] = w.y;
+        map["width"] = w.width;
+        map["height"] = w.height;
+        if (!qIsNaN(w.min)) map["min"] = w.min;
+        if (!qIsNaN(w.max)) map["max"] = w.max;
         map["property"] = w.propertyLink;
         
         QVariantMap mapping;
@@ -311,26 +315,40 @@ QVariantList LayoutConfig::sceneNodesVariant() const
     return list;
 }
 
+// Applies the keys present in config, as given by QML, to a widget
+static void applyWidgetConfig(WidgetConfig& w, const QVariantMap& config)
+{
+    auto number = [](const QVariant& value) { // NaN if empty or not a number
+        bool ok = false;
+        const double n = value.toDouble(&ok);
+        return ok && !value.isNull() ? n : qQNaN();
+    };
+    if (config.contains("type")) w.type = config["type"].toString();
+    if (config.contains("label")) w.label = config["label"].toString();
+    if (config.contains("x")) w.x = config["x"].toDouble();
+    if (config.contains("y")) w.y = config["y"].toDouble();
+    if (config.contains("width")) w.width = qMax(0.0, config["width"].toDouble());
+    if (config.contains("height")) w.height = qMax(0.0, config["height"].toDouble());
+    if (config.contains("min")) w.min = number(config["min"]);
+    if (config.contains("max")) w.max = number(config["max"]);
+    if (config.contains("property")) w.propertyLink = config["property"].toString();
+
+    if (config.contains("mapping")) {
+        const QVariantMap m = config["mapping"].toMap();
+        if (m.contains("type")) w.mapping.type = m["type"].toString();
+        if (m.contains("in_min")) w.mapping.inMin = m["in_min"].toDouble();
+        if (m.contains("in_max")) w.mapping.inMax = m["in_max"].toDouble();
+        if (m.contains("out_min")) w.mapping.outMin = m["out_min"].toDouble();
+        if (m.contains("out_max")) w.mapping.outMax = m["out_max"].toDouble();
+        if (m.contains("true_pattern")) w.mapping.truePattern = m["true_pattern"].toString();
+    }
+}
+
 void LayoutConfig::addWidget(const QVariantMap& config)
 {
     WidgetConfig w;
-    w.type = config["type"].toString();
     w.id = config["id"].toString();
-    w.label = config["label"].toString();
-    w.x = config["x"].toDouble();
-    w.y = config["y"].toDouble();
-    w.propertyLink = config["property"].toString();
-    
-    if (config.contains("mapping")) {
-        QVariantMap m = config["mapping"].toMap();
-        w.mapping.type = m["type"].toString();
-        w.mapping.inMin = m["in_min"].toDouble();
-        w.mapping.inMax = m["in_max"].toDouble();
-        w.mapping.outMin = m["out_min"].toDouble();
-        w.mapping.outMax = m["out_max"].toDouble();
-        w.mapping.truePattern = m["true_pattern"].toString();
-    }
-    
+    applyWidgetConfig(w, config);
     m_widgets.append(w);
     emit widgetsChanged();
 }
@@ -348,23 +366,9 @@ void LayoutConfig::removeWidget(const QString& id)
 
 void LayoutConfig::updateWidget(const QString& id, const QVariantMap& config)
 {
-    for (int i = 0; i < m_widgets.size(); ++i) {
-        if (m_widgets[i].id == id) {
-            if (config.contains("type")) m_widgets[i].type = config["type"].toString();
-            if (config.contains("label")) m_widgets[i].label = config["label"].toString();
-            if (config.contains("x")) m_widgets[i].x = config["x"].toDouble();
-            if (config.contains("y")) m_widgets[i].y = config["y"].toDouble();
-            if (config.contains("property")) m_widgets[i].propertyLink = config["property"].toString();
-            
-            if (config.contains("mapping")) {
-                QVariantMap m = config["mapping"].toMap();
-                if (m.contains("type")) m_widgets[i].mapping.type = m["type"].toString();
-                if (m.contains("in_min")) m_widgets[i].mapping.inMin = m["in_min"].toDouble();
-                if (m.contains("in_max")) m_widgets[i].mapping.inMax = m["in_max"].toDouble();
-                if (m.contains("out_min")) m_widgets[i].mapping.outMin = m["out_min"].toDouble();
-                if (m.contains("out_max")) m_widgets[i].mapping.outMax = m["out_max"].toDouble();
-                if (m.contains("true_pattern")) m_widgets[i].mapping.truePattern = m["true_pattern"].toString();
-            }
+    for (auto& widget : m_widgets) {
+        if (widget.id == id) {
+            applyWidgetConfig(widget, config);
             emit widgetsChanged();
             return;
         }
@@ -549,6 +553,10 @@ bool LayoutConfig::loadFromFile(const QString& filePath, QString& errorMessage)
                 if (wNode["label"]) w.label = QString::fromStdString(wNode["label"].as<std::string>());
                 if (wNode["x"]) w.x = wNode["x"].as<double>();
                 if (wNode["y"]) w.y = wNode["y"].as<double>();
+                if (wNode["width"]) w.width = wNode["width"].as<double>();
+                if (wNode["height"]) w.height = wNode["height"].as<double>();
+                if (wNode["min"]) w.min = wNode["min"].as<double>();
+                if (wNode["max"]) w.max = wNode["max"].as<double>();
                 if (wNode["property"]) w.propertyLink = QString::fromStdString(wNode["property"].as<std::string>());
                 w.mapping = parseMapping(wNode["mapping"]);
                 m_widgets.append(w);
@@ -590,6 +598,10 @@ bool LayoutConfig::saveToFile(const QString& filePath, QString& errorMessage)
             out << YAML::Key << "label" << YAML::Value << w.label.toStdString();
             out << YAML::Key << "x" << YAML::Value << w.x;
             out << YAML::Key << "y" << YAML::Value << w.y;
+            if (w.width > 0) out << YAML::Key << "width" << YAML::Value << w.width;
+            if (w.height > 0) out << YAML::Key << "height" << YAML::Value << w.height;
+            if (!qIsNaN(w.min)) out << YAML::Key << "min" << YAML::Value << w.min;
+            if (!qIsNaN(w.max)) out << YAML::Key << "max" << YAML::Value << w.max;
             out << YAML::Key << "property" << YAML::Value << w.propertyLink.toStdString();
             emitMapping(out, w.mapping);
             out << YAML::EndMap;

@@ -4,14 +4,17 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import "states.js" as States
 
 Rectangle {
     id: root
     property string status: "Unknown"
     property var position: undefined // percent open, shown while moving or stopped part way
 
-    width: 195
-    height: 60
+    property string label: qsTr("Shutter Status")
+
+    implicitWidth: 195
+    implicitHeight: 60
     color: "white"
     radius: 5
     border.color: "#cccccc"
@@ -26,15 +29,7 @@ Rectangle {
             width: 40
             height: 40
             radius: 5
-            color: {
-                if (root.status === "Open")
-                    return "#4CAF50";    // Green
-                if (root.status === "Closed" || root.status === "Error")
-                    return "#F44336";  // Red
-                if (root.status === "Opening" || root.status === "Closing")
-                    return "#FFC107"; // Amber
-                return "#9E9E9E"; // Gray
-            }
+            color: States.color(root.status) || "#9E9E9E"
 
             // Simple shutter icon
             Rectangle {
@@ -53,7 +48,7 @@ Rectangle {
 
         ColumnLayout {
             Label {
-                text: "Shutter Status"
+                text: root.label
                 font.bold: true
                 font.pixelSize: 12
             }
