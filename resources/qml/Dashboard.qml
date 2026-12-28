@@ -55,18 +55,49 @@ Item {
             source: modelData ? "widgets/" + modelData.type + "Widget.qml" : ""
             
             property var widgetData: modelData
+
+            // "<Controller>.<Property>"
+            readonly property var linkParts: widgetData && widgetData.property ? widgetData.property.split('.') : []
+            readonly property var controller: linkParts.length === 2 ? app.getController(linkParts[0]) : null
+            // Parsed value by property name; for a property added in capabilities.yaml, the
+            // reply to its command. null until something is received.
+            readonly property var mappedValue: {
+                if (!controller) return null
+                let values = controller.values
+                let raw = values[linkParts[1]]
+                if (raw === undefined) {
+                    let command = caps ? caps.getProperty(linkParts[0], linkParts[1]).command : ""
+                    raw = command ? values[command] : undefined
+                }
+                if (raw === undefined) return null
+                let mapping = widgetData.mapping || {}
+                // an on/off widget always needs a true/false value
+                if (widgetData.type === "Binary" && (!mapping.type || mapping.type === "none"))
+                    mapping = { "type": "binary" }
+                return valueMappingEngine.mapValue(raw, mapping)
+            }
+
+            Binding {
+                target: widgetLoader.item
+                property: "value"
+                value: widgetLoader.mappedValue
+                when: widgetLoader.item !== null
+            }
+
+            // dim the widget while its controller's values aren't being updated
+            Binding {
+                target: widgetLoader.item
+                property: "opacity"
+                value: widgetLoader.controller && widgetLoader.controller.stale ? 0.4 : 1.0
+                when: widgetLoader.item !== null
+            }
             
             onLoaded: {
                 if (!widgetData) return;
                 item.label = widgetData.label || ""
-                item.propertyLink = widgetData.propertyLink || ""
+                item.propertyLink = widgetData.property || ""
                 item.mapping = widgetData.mapping || ({})
                 item.isSelected = (dashboardRoot.selectedWidget && dashboardRoot.selectedWidget.id === widgetData.id)
-                
-                // Set up data binding
-                if (widgetData.propertyLink) {
-                    setupBinding(item, widgetData.propertyLink, widgetData.mapping)
-                }
             }
 
             DragHandler {
@@ -247,13 +278,10 @@ Item {
                             Label { text: "In Min:"; Layout.preferredWidth: 50 }
                             TextField {
                                 Layout.fillWidth: true
-                                text: (dashboardRoot.selectedWidget && dashboardRoot.selectedWidget.mapping) ? dashboardRoot.selectedWidget.mapping.inMin : "0"
+                                text: (dashboardRoot.selectedWidget && dashboardRoot.selectedWidget.mapping) ? dashboardRoot.selectedWidget.mapping.in_min : "0"
                                 onEditingFinished: {
-                                    if (dashboardRoot.selectedWidget && layout) {
-                                        let m = dashboardRoot.selectedWidget.mapping || {}
-                                        m.inMin = parseFloat(text)
-                                        m.type = "linear"
-                                        layout.updateWidget(dashboardRoot.selectedWidget.id, {"mapping": m})
+                                    if (dashboardRoot.selectedWidget && layout && !isNaN(parseFloat(text))) {
+                                        layout.updateWidget(dashboardRoot.selectedWidget.id, {"mapping": {"type": "linear", "in_min": parseFloat(text)}})
                                     }
                                 }
                             }
@@ -263,13 +291,10 @@ Item {
                             Label { text: "In Max:"; Layout.preferredWidth: 50 }
                             TextField {
                                 Layout.fillWidth: true
-                                text: (dashboardRoot.selectedWidget && dashboardRoot.selectedWidget.mapping) ? dashboardRoot.selectedWidget.mapping.inMax : "1"
+                                text: (dashboardRoot.selectedWidget && dashboardRoot.selectedWidget.mapping) ? dashboardRoot.selectedWidget.mapping.in_max : "1"
                                 onEditingFinished: {
-                                    if (dashboardRoot.selectedWidget && layout) {
-                                        let m = dashboardRoot.selectedWidget.mapping || {}
-                                        m.inMax = parseFloat(text)
-                                        m.type = "linear"
-                                        layout.updateWidget(dashboardRoot.selectedWidget.id, {"mapping": m})
+                                    if (dashboardRoot.selectedWidget && layout && !isNaN(parseFloat(text))) {
+                                        layout.updateWidget(dashboardRoot.selectedWidget.id, {"mapping": {"type": "linear", "in_max": parseFloat(text)}})
                                     }
                                 }
                             }
@@ -279,13 +304,10 @@ Item {
                             Label { text: "Out Min:"; Layout.preferredWidth: 50 }
                             TextField {
                                 Layout.fillWidth: true
-                                text: (dashboardRoot.selectedWidget && dashboardRoot.selectedWidget.mapping) ? dashboardRoot.selectedWidget.mapping.outMin : "0"
+                                text: (dashboardRoot.selectedWidget && dashboardRoot.selectedWidget.mapping) ? dashboardRoot.selectedWidget.mapping.out_min : "0"
                                 onEditingFinished: {
-                                    if (dashboardRoot.selectedWidget && layout) {
-                                        let m = dashboardRoot.selectedWidget.mapping || {}
-                                        m.outMin = parseFloat(text)
-                                        m.type = "linear"
-                                        layout.updateWidget(dashboardRoot.selectedWidget.id, {"mapping": m})
+                                    if (dashboardRoot.selectedWidget && layout && !isNaN(parseFloat(text))) {
+                                        layout.updateWidget(dashboardRoot.selectedWidget.id, {"mapping": {"type": "linear", "out_min": parseFloat(text)}})
                                     }
                                 }
                             }
@@ -295,13 +317,10 @@ Item {
                             Label { text: "Out Max:"; Layout.preferredWidth: 50 }
                             TextField {
                                 Layout.fillWidth: true
-                                text: (dashboardRoot.selectedWidget && dashboardRoot.selectedWidget.mapping) ? dashboardRoot.selectedWidget.mapping.outMax : "1"
+                                text: (dashboardRoot.selectedWidget && dashboardRoot.selectedWidget.mapping) ? dashboardRoot.selectedWidget.mapping.out_max : "1"
                                 onEditingFinished: {
-                                    if (dashboardRoot.selectedWidget && layout) {
-                                        let m = dashboardRoot.selectedWidget.mapping || {}
-                                        m.outMax = parseFloat(text)
-                                        m.type = "linear"
-                                        layout.updateWidget(dashboardRoot.selectedWidget.id, {"mapping": m})
+                                    if (dashboardRoot.selectedWidget && layout && !isNaN(parseFloat(text))) {
+                                        layout.updateWidget(dashboardRoot.selectedWidget.id, {"mapping": {"type": "linear", "out_max": parseFloat(text)}})
                                     }
                                 }
                             }
@@ -369,35 +388,5 @@ Item {
                 }
             }
         }
-    }
-
-    function setupBinding(widget, link, mapping) {
-        if (!link) return;
-        
-        var parts = link.split('.');
-        if (parts.length < 2) return;
-        
-        var controllerName = parts[0];
-        var propertyName = parts[1];
-        
-        var controller = app.getController(controllerName);
-        if (!controller) return;
-
-        var updateValue = function() {
-            var rawValue = controller.getProperty(propertyName);
-            widget.value = valueMappingEngine.mapValue(rawValue, mapping);
-        };
-
-        updateValue();
-
-        // dim the widget while its controller's values aren't being updated
-        widget.opacity = Qt.binding(function() { return controller.stale ? 0.4 : 1.0 });
-
-        // Use a persistent connection mechanism or handle cleanup
-        controller.propertyChanged.connect(function(name, value) {
-            if (name === propertyName) {
-                widget.value = valueMappingEngine.mapValue(value, mapping);
-            }
-        });
     }
 }

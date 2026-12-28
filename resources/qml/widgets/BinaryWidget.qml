@@ -15,7 +15,7 @@ Rectangle {
     border.width: isSelected ? 2 : 1
     
     property string label: "Status"
-    property var value: false
+    property var value: null // null until something is received
     property string propertyLink: ""
     property var mapping: null
     property bool isSelected: false
@@ -29,7 +29,7 @@ Rectangle {
             width: 20
             height: 20
             radius: 10
-            color: widgetRoot.value ? "green" : "red"
+            color: widgetRoot.value === null || widgetRoot.value === undefined ? "gray" : (widgetRoot.value ? "green" : "red")
             
             Behavior on color { ColorAnimation { duration: 200 } }
         }

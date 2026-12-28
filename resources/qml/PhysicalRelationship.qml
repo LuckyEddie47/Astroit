@@ -42,12 +42,20 @@ Node {
         
         // getProperty returns an empty map (still truthy) for unknown properties
         var propDef = caps ? caps.getProperty(controllerName, targetPropertyName) : null;
-        targetCommand = (propDef && propDef.command) ? propDef.command : targetPropertyName;
+        targetCommand = (propDef && propDef.command) ? propDef.command : "";
         
         targetController = app.getController(controllerName);
-        updateValue();
     }
     
+    // Parsed value by property name; for a property added in capabilities.yaml, the reply
+    // to its command. undefined until something is received.
+    readonly property var rawValue: {
+        if (!targetController || !targetPropertyName) return undefined;
+        var values = targetController.values;
+        return values[targetPropertyName] !== undefined ? values[targetPropertyName] : values[targetCommand];
+    }
+    onRawValueChanged: updateValue()
+
     onMappingChanged: updateValue()
 
     function applyRawValue(rawValue) {
@@ -58,19 +66,7 @@ Node {
     }
 
     function updateValue() {
-        if (targetController && targetCommand) {
-            applyRawValue(targetController.getProperty(targetCommand));
-        }
-    }
-
-    Connections {
-        target: root.targetController
-        ignoreUnknownSignals: true
-        function onPropertyChanged(name, val) {
-            if (name === root.targetCommand || name === root.targetPropertyName) {
-                root.applyRawValue(val);
-            }
-        }
+        applyRawValue(root.rawValue);
     }
     
     onValueChanged: {

@@ -10,12 +10,6 @@ ControllerProxy::ControllerProxy(const QString& name, ControllerManager* manager
     : QObject(parent)
     , m_name(name)
     , m_manager(manager)
-    , m_azimuth(0.0)
-    , m_altitude(0.0)
-    , m_ra(0.0)
-    , m_dec(0.0)
-    , m_shutterStatus("Unknown")
-    , m_sideOfPier("Unknown")
     , m_stale(true)
 {
     if (m_manager) {
@@ -37,9 +31,13 @@ ControllerProxy::ControllerProxy(const QString& name, ControllerManager* manager
     }
 }
 
-QVariant ControllerProxy::getProperty(const QString& name) const
+bool ControllerProxy::setValue(const QString& name, const QVariant& value)
 {
-    return m_properties.value(name);
+    auto it = m_values.constFind(name);
+    if (it != m_values.constEnd() && *it == value) return false;
+    m_values.insert(name, value);
+    emit valuesChanged();
+    return true;
 }
 
 QString ControllerProxy::status() const
@@ -67,56 +65,28 @@ void ControllerProxy::onDataUpdated(const QString& controllerName, const QString
     m_lastUpdate = QDateTime::currentDateTime();
     emit lastUpdateChanged();
 
-    if (!m_receivedCommands.contains(command)) {
-        m_receivedCommands << command;
-        emit receivedCommandsChanged();
-    }
+    // An angle that can't be parsed is ignored: the last known value stays
+    auto setAngle = [&](const char* name, void (ControllerProxy::*changed)()) {
+        bool ok = false;
+        double degrees = parseDegrees(value, &ok);
+        if (ok && setValue(name, degrees)) emit (this->*changed)();
+    };
 
-    // Update generic property map
-    if (m_properties.value(command) != value) {
-        m_properties[command] = value;
-        emit propertyChanged(command, value);
-    }
-
-    if (command == ":DZ#" || command == ":GZ#") {
-        double val = parseDegrees(value);
-        if (val != m_azimuth) {
-            m_azimuth = val;
-            emit azimuthChanged();
-        }
+    if (command == ":DZ#" || command == ":GZ#") {  // dome (OCS) / mount (OnStepX) azimuth
+        setAngle("Azimuth", &ControllerProxy::azimuthChanged);
     } else if (command == ":GA#") {
-        double val = parseDegrees(value);
-        if (val != m_altitude) {
-            m_altitude = val;
-            emit altitudeChanged();
-        }
+        setAngle("Altitude", &ControllerProxy::altitudeChanged);
     } else if (command == ":GR#") {
-        // RA is usually in HH:MM:SS format
-        // For now just store as a double if it's numeric, or we'll need a better parser
-        double val = parseDegrees(value);
-        if (val != m_ra) {
-            m_ra = val;
-            emit raChanged();
-        }
+        setAngle("RA", &ControllerProxy::raChanged);  // hours
     } else if (command == ":GD#") {
-        double val = parseDegrees(value);
-        if (val != m_dec) {
-            m_dec = val;
-            emit decChanged();
-        }
+        setAngle("Dec", &ControllerProxy::decChanged);
     } else if (command == ":RS#") {
-        QString status = parseShutterStatus(value);
-        if (status != m_shutterStatus) {
-            m_shutterStatus = status;
-            emit shutterStatusChanged();
-        }
+        if (setValue("Shutter", parseShutterStatus(value))) emit shutterStatusChanged();
     } else if (command == ":Gm#") {
         // :Gm# is side of pier; :GS# is sidereal time, not pier side
-        QString side = parsePierSide(value);
-        if (side != m_sideOfPier) {
-            m_sideOfPier = side;
-            emit sideOfPierChanged();
-        }
+        if (setValue("PierSide", parsePierSide(value))) emit sideOfPierChanged();
+    } else {
+        setValue(command, value);
     }
 }
 
@@ -137,8 +107,10 @@ void ControllerProxy::updateStale()
     }
 }
 
-double ControllerProxy::parseDegrees(const QString& value)
+double ControllerProxy::parseDegrees(const QString& value, bool* ok)
 {
+    if (ok) *ok = true;
+
     // Basic parser for LX200 formats: 
     // sDD*MM'SS# or DD.DDDD# or HH:MM:SS#
     
@@ -147,9 +119,9 @@ double ControllerProxy::parseDegrees(const QString& value)
     if (clean.endsWith('#')) clean.chop(1);
     
     // Try simple numeric first
-    bool ok;
-    double d = clean.toDouble(&ok);
-    if (ok) return d;
+    bool numeric;
+    double d = clean.toDouble(&numeric);
+    if (numeric) return d;
     
     // Sexagesimal: sDD*MM, sDD*MM'SS, sDD*MM:SS (OnStepX high precision), HH:MM:SS, HH:MM.T,
     // with optional decimal seconds. The sign is taken from the text so "-00*30:00" stays negative.
@@ -164,6 +136,7 @@ double ControllerProxy::parseDegrees(const QString& value)
         return sign * (whole + min / 60.0 + sec / 3600.0);
     }
 
+    if (ok) *ok = false;
     return 0.0;
 }
 

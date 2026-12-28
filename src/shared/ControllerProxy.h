@@ -7,7 +7,7 @@
 #include <QObject>
 #include <QString>
 #include <QVariant>
-#include <QStringList>
+#include <QVariantMap>
 #include <QDateTime>
 #include "ControllerManager.h"
 
@@ -30,30 +30,33 @@ class ControllerProxy : public QObject
     Q_PROPERTY(QDateTime lastUpdate READ lastUpdate NOTIFY lastUpdateChanged)
     Q_PROPERTY(QString shutterStatus READ shutterStatus NOTIFY shutterStatusChanged)
     Q_PROPERTY(QString sideOfPier READ sideOfPier NOTIFY sideOfPierChanged)
-    // commands that have had at least one reply, e.g. ":DZ#"; kept across disconnects, so the
-    // UI can tell a last-known value from one that was never received
-    Q_PROPERTY(QStringList receivedCommands READ receivedCommands NOTIFY receivedCommandsChanged)
+    // The controller's parsed values by property name, as used in "<Controller>.<Property>"
+    // links: Azimuth, Altitude, RA, Dec (numbers), Shutter, PierSide (text). This is the one
+    // source for the sidebar, the dashboard widgets and the 3D scene. A property is absent until
+    // a valid reply for it arrives, and is kept across disconnects as the last known value.
+    // Replies to any other command are stored as received, under the command itself (":XX#").
+    Q_PROPERTY(QVariantMap values READ values NOTIFY valuesChanged)
 
 public:
     explicit ControllerProxy(const QString& name, ControllerManager* manager, QObject* parent = nullptr);
 
-    Q_INVOKABLE QVariant getProperty(const QString& name) const;
     QString name() const { return m_name; }
-    double azimuth() const { return m_azimuth; }
-    double altitude() const { return m_altitude; }
-    double ra() const { return m_ra; }
-    double dec() const { return m_dec; }
+    double azimuth() const { return m_values.value("Azimuth", 0.0).toDouble(); }
+    double altitude() const { return m_values.value("Altitude", 0.0).toDouble(); }
+    double ra() const { return m_values.value("RA", 0.0).toDouble(); }
+    double dec() const { return m_values.value("Dec", 0.0).toDouble(); }
     QString status() const;
     QString deviceState() const;
     bool stale() const { return m_stale; }
     QDateTime lastUpdate() const { return m_lastUpdate; }
-    QString shutterStatus() const { return m_shutterStatus; }
-    QString sideOfPier() const { return m_sideOfPier; }
-    QStringList receivedCommands() const { return m_receivedCommands; }
+    QString shutterStatus() const { return m_values.value("Shutter", "Unknown").toString(); }
+    QString sideOfPier() const { return m_values.value("PierSide", "Unknown").toString(); }
+    QVariantMap values() const { return m_values; }
 
     // LX200 reply parsers (public and static so they can be unit tested)
-    // Accepts DD.DDD, sDD*MM, sDD*MM'SS, sDD*MM:SS, HH:MM:SS and HH:MM.T; 0.0 if unparseable
-    static double parseDegrees(const QString& value);
+    // Accepts DD.DDD, sDD*MM, sDD*MM'SS, sDD*MM:SS, HH:MM:SS and HH:MM.T; 0.0 if unparseable,
+    // with *ok (if given) set to false
+    static double parseDegrees(const QString& value, bool* ok = nullptr);
     // :RS# reply, e.g. "i,CLOSED#" or "2#" -> "Open", "Closed", "Opening", ... or "Unknown"
     static QString parseShutterStatus(const QString& value);
     // :Gm# reply "E#", "W#" or "N#" -> "East", "West", "None" or "Unknown"
@@ -70,8 +73,7 @@ signals:
     void lastUpdateChanged();
     void shutterStatusChanged();
     void sideOfPierChanged();
-    void receivedCommandsChanged();
-    void propertyChanged(const QString& name, const QVariant& value);
+    void valuesChanged();
 
 private slots:
     void onDataUpdated(const QString& controllerName, const QString& command, const QString& value);
@@ -79,20 +81,15 @@ private slots:
 
 private:
     void updateStale();
+    // Stores a value; returns true (and emits valuesChanged) if it's new or different
+    bool setValue(const QString& name, const QVariant& value);
 
     QString m_name;
     ControllerManager* m_manager;
     
-    double m_azimuth;
-    double m_altitude;
-    double m_ra;
-    double m_dec;
-    QString m_shutterStatus;
-    QString m_sideOfPier;
-    QHash<QString, QVariant> m_properties;
+    QVariantMap m_values;
     bool m_stale;
     QDateTime m_lastUpdate;
-    QStringList m_receivedCommands;
 };
 
 } // namespace Astroit

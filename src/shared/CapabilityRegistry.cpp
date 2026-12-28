@@ -69,7 +69,7 @@ void CapabilityRegistry::setDefaults()
 
     // Observatory defaults
     QList<PropertyDefinition> obsProps;
-    obsProps << PropertyDefinition{"Azimuth", ":GZ#", "Dome Azimuth", "deg", "numeric"};
+    obsProps << PropertyDefinition{"Azimuth", ":DZ#", "Dome Azimuth", "deg", "numeric"};
     obsProps << PropertyDefinition{"Altitude", ":GA#", "Dome Altitude", "deg", "numeric"};
     obsProps << PropertyDefinition{"Shutter", ":RS#", "Shutter Status", "", "binary"};
     m_capabilities["Observatory"] = obsProps;

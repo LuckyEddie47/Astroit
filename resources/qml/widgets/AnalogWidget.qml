@@ -28,7 +28,7 @@ Rectangle {
         CircularGauge {
             Layout.alignment: Qt.AlignHCenter
             label: widgetRoot.label
-            value: widgetRoot.value !== undefined ? widgetRoot.value : 0
+            value: typeof widgetRoot.value === "number" ? widgetRoot.value : 0
             width: 180
             height: 180
         }

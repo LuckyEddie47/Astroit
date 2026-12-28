@@ -54,3 +54,12 @@ target_link_libraries(test_device_state PRIVATE
 )
 
 add_test(NAME DeviceStateTests COMMAND test_device_state)
+
+# Test executable for ControllerProxy's named values
+add_executable(test_controller_values test_controller_values.cpp)
+target_link_libraries(test_controller_values PRIVATE
+    astroit-shared
+    Qt6::Test
+)
+
+add_test(NAME ControllerValuesTests COMMAND test_controller_values)

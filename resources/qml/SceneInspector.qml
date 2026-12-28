@@ -166,24 +166,14 @@ Rectangle {
                     TextField {
                         Layout.fillWidth: true
                         placeholderText: "In Min"
-                        text: (activeNode && activeNode.motion && activeNode.motion.mapping) ? activeNode.motion.mapping.inMin : "0"
-                        onEditingFinished: {
-                            let m = activeNode.motion || {}
-                            m.mapping = m.mapping || {}
-                            m.mapping.inMin = parseFloat(text)
-                            updateNode("motion", m)
-                        }
+                        text: (activeNode && activeNode.motion && activeNode.motion.mapping) ? activeNode.motion.mapping.in_min : "0"
+                        onEditingFinished: updateMapping("in_min", text)
                     }
                     TextField {
                         Layout.fillWidth: true
                         placeholderText: "In Max"
-                        text: (activeNode && activeNode.motion && activeNode.motion.mapping) ? activeNode.motion.mapping.inMax : "1"
-                        onEditingFinished: {
-                            let m = activeNode.motion || {}
-                            m.mapping = m.mapping || {}
-                            m.mapping.inMax = parseFloat(text)
-                            updateNode("motion", m)
-                        }
+                        text: (activeNode && activeNode.motion && activeNode.motion.mapping) ? activeNode.motion.mapping.in_max : "1"
+                        onEditingFinished: updateMapping("in_max", text)
                     }
                 }
 
@@ -192,24 +182,14 @@ Rectangle {
                     TextField {
                         Layout.fillWidth: true
                         placeholderText: "Out Min"
-                        text: (activeNode && activeNode.motion && activeNode.motion.mapping) ? activeNode.motion.mapping.outMin : "0"
-                        onEditingFinished: {
-                            let m = activeNode.motion || {}
-                            m.mapping = m.mapping || {}
-                            m.mapping.outMin = parseFloat(text)
-                            updateNode("motion", m)
-                        }
+                        text: (activeNode && activeNode.motion && activeNode.motion.mapping) ? activeNode.motion.mapping.out_min : "0"
+                        onEditingFinished: updateMapping("out_min", text)
                     }
                     TextField {
                         Layout.fillWidth: true
                         placeholderText: "Out Max"
-                        text: (activeNode && activeNode.motion && activeNode.motion.mapping) ? activeNode.motion.mapping.outMax : "1"
-                        onEditingFinished: {
-                            let m = activeNode.motion || {}
-                            m.mapping = m.mapping || {}
-                            m.mapping.outMax = parseFloat(text)
-                            updateNode("motion", m)
-                        }
+                        text: (activeNode && activeNode.motion && activeNode.motion.mapping) ? activeNode.motion.mapping.out_max : "1"
+                        onEditingFinished: updateMapping("out_max", text)
                     }
                 }
 
@@ -230,6 +210,15 @@ Rectangle {
         }
     }
     
+    // LayoutConfig merges this into the node's existing mapping
+    function updateMapping(key, text) {
+        let number = parseFloat(text)
+        if (isNaN(number)) return
+        let mapping = { "type": "linear" }
+        mapping[key] = number
+        updateNode("motion", { "mapping": mapping })
+    }
+
     function updateNode(key, value) {
         if (!activeNode) return
         let config = {}

@@ -14,7 +14,7 @@ The root `CMakeLists.txt` hardcodes `Qt6_DIR=/home/ed/Qt/6.10.3/gcc_64/lib/cmake
 cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 ctest --test-dir build --output-on-failure          # all tests
-ctest --test-dir build -R LayoutTests --output-on-failure   # one suite (ConfigTests, LoggerTests, LayoutTests, ParserTests, DeviceStateTests)
+ctest --test-dir build -R LayoutTests --output-on-failure   # one suite (ConfigTests, LoggerTests, LayoutTests, ParserTests, DeviceStateTests, ControllerValuesTests)
 ./build/tests/test_layout testFunctionName           # one Qt Test function
 ```
 
@@ -31,6 +31,8 @@ New tests: add a `test_*.cpp` (Qt Test, `QTEST_MAIN`) and register it with `add_
 Three CMake targets: `astroit-shared` (static lib, `src/shared/`, Qt Core/Mqtt + yaml-cpp, no QML/GUI deps beyond Qt6::Gui), `astroit` (`src/main/`), `mqtt-simulator` (`src/simulator/`, single file). Everything is in namespace `Astroit`.
 
 **Data flow:** `Config` (YAML) → `ControllerManager` creates one `MqttController` (implements `AbstractController`) per enabled controller, each owning an `MqttClient` → `ControllerPoller` periodically sends commands (Application starts it with `startPolling(1000, 5000)`) → responses cached as `CachedValue` and emitted via `dataUpdated(command, value)` → exposed to QML through `ControllerProxy` (per controller) and `ControllerListModel` (QAbstractListModel).
+
+`ControllerProxy::values` is the single source for everything QML displays (sidebar, dashboard widgets, 3D scene): a map of parsed values keyed by property name (`Azimuth`, `Altitude`, `RA`, `Dec`, `Shutter`, `PierSide`). A key is absent until a valid reply arrives, and kept across disconnects. Replies to other commands are stored raw under the command (`:XX#`), which is how a property added to `capabilities.yaml` is found. Adding a parsed property means mapping its command in `ControllerProxy::onDataUpdated` and listing it in `CapabilityRegistry::setDefaults()`; it only updates if `ControllerPoller` polls the command.
 
 **MQTT protocol:** commands are published to `<prefix>/cmd` (QoS 1); replies arrive on `<prefix>/echo`. `MqttClient` keeps a command queue and pending-command map with timeouts; commands/replies are LX200-style strings like `:DZ#` → `306.640#`. Topic prefix comes from the controller's `prefix` in config.
 

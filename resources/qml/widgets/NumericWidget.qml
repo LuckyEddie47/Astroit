@@ -15,7 +15,7 @@ Rectangle {
     border.width: isSelected ? 2 : 1
     
     property string label: "Value"
-    property var value: 0
+    property var value: null // null until something is received
     property string propertyLink: ""
     property var mapping: null
     property bool isSelected: false
@@ -34,7 +34,8 @@ Rectangle {
         }
         
         Label {
-            text: widgetRoot.value !== undefined ? widgetRoot.value : "---"
+            text: widgetRoot.value === null || widgetRoot.value === undefined ? "\u2014"
+                : typeof widgetRoot.value === "number" ? widgetRoot.value.toFixed(2) : widgetRoot.value
             font.pixelSize: 24
             font.bold: true
             color: app.darkTheme ? "white" : "black"
