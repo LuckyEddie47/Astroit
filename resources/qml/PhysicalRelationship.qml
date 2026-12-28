@@ -18,6 +18,8 @@ Node {
     property var mapping: ({})
     
     property var targetController: null
+    // true while the controller driving this motion isn't being updated (ControllerProxy::stale)
+    readonly property bool stale: targetController ? targetController.stale : false
     property string targetPropertyName: ""
     property string targetCommand: ""
 

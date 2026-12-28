@@ -24,6 +24,10 @@ Node {
         axis: (nodeData && nodeData.motion && nodeData.motion.axis) ? nodeData.motion.axis : Qt.vector3d(0, 1, 0)
         propertyLink: (nodeData && nodeData.motion && nodeData.motion.property) ? nodeData.motion.property : ""
         mapping: (nodeData && nodeData.motion && nodeData.motion.mapping) ? nodeData.motion.mapping : ({})
+
+        // Fade this node while its position data is stale. Opacity applies to the whole
+        // branch, which is right: children mounted on it are shown in a stale position too.
+        opacity: stale ? 0.35 : 1.0
         
         // Handle QML models
         Loader {

@@ -672,6 +672,51 @@ ApplicationWindow {
                 backgroundMode: SceneEnvironment.Color
             }
 
+            // Controllers that move something in the scene (from the nodes' motion links)
+            readonly property var sceneControllers: {
+                let names = []
+                let nodes = layout ? layout.sceneNodes : []
+                for (let i = 0; i < nodes.length; i++) {
+                    let link = nodes[i].motion ? nodes[i].motion.property : ""
+                    if (!link) continue
+                    let name = link.split('.')[0]
+                    if (name && names.indexOf(name) < 0) names.push(name)
+                }
+                return names
+            }
+
+            // One line per scene controller whose data is stale; its parts of the scene are faded
+            // (bottom left: the top can be covered by the window's validation banner)
+            Column {
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.margins: 10
+                spacing: 4
+                z: 1
+
+                Repeater {
+                    model: view3D.sceneControllers
+                    delegate: Rectangle {
+                        required property string modelData
+                        property var ctrl: app.getController(modelData)
+                        visible: ctrl !== null && ctrl.stale
+                        width: staleLabel.implicitWidth + 16
+                        height: staleLabel.implicitHeight + 8
+                        radius: 4
+                        color: "#cc000000"
+                        border.color: "orange"
+
+                        Label {
+                            id: staleLabel
+                            anchors.centerIn: parent
+                            text: qsTr("%1: %2. Faded parts show the last known position.")
+                                    .arg(modelData).arg(staleText(parent.ctrl))
+                            color: "orange"
+                        }
+                    }
+                }
+            }
+
             // Fallback indicator if 3D scene has issues
             Text {
                 anchors.centerIn: parent
