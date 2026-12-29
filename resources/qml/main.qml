@@ -355,6 +355,102 @@ ApplicationWindow {
         }
     }
 
+    // The user's own ready-made observatories, to rename or delete
+    Dialog {
+        id: manageScenesDialog
+        title: qsTr("Your saved observatories")
+        anchors.centerIn: parent
+        width: 420
+        contentHeight: 200
+        modal: true
+        standardButtons: Dialog.Close
+        readonly property var scenes: visible && readyMadeMenu.revision >= 0 ? layout.scenesIn(app.scenesDir) : []
+
+        ListView {
+            anchors.fill: parent
+            clip: true
+            model: manageScenesDialog.scenes
+            ScrollBar.vertical: ScrollBar {}
+            delegate: RowLayout {
+                required property var modelData
+                width: ListView.view.width - 14 // room for the scroll bar
+                Label {
+                    text: modelData.name + (modelData.error ? " " + qsTr("(can't be read)") : "")
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+                Button {
+                    text: qsTr("Rename...")
+                    visible: !modelData.error
+                    onClicked: {
+                        renameSceneDialog.scene = modelData
+                        renameSceneDialog.open()
+                    }
+                }
+                Button {
+                    text: qsTr("Delete...")
+                    onClicked: {
+                        deleteSceneDialog.scene = modelData
+                        deleteSceneDialog.open()
+                    }
+                }
+            }
+        }
+        Label {
+            anchors.fill: parent
+            visible: manageScenesDialog.scenes.length === 0
+            text: qsTr("There are none left.")
+        }
+    }
+
+    Dialog {
+        id: renameSceneDialog
+        property var scene: ({ name: "", file: "" })
+        title: qsTr("Rename the observatory")
+        anchors.centerIn: parent
+        width: 380
+        modal: true
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onAboutToShow: {
+            renameSceneName.text = scene.name
+            renameSceneName.forceActiveFocus()
+            renameSceneName.selectAll()
+        }
+        TextField {
+            id: renameSceneName
+            width: parent.width
+            selectByMouse: true
+            maximumLength: 60
+            onAccepted: renameSceneDialog.accept()
+        }
+        onAccepted: {
+            let problem = layout.renameScene(scene.file, renameSceneName.text)
+            if (problem) messageDialog.show(qsTr("The observatory can't be renamed"), problem)
+            readyMadeMenu.revision++
+        }
+    }
+
+    Dialog {
+        id: deleteSceneDialog
+        property var scene: ({ name: "", file: "" })
+        title: qsTr("Delete the observatory?")
+        anchors.centerIn: parent
+        width: 380
+        modal: true
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        Label {
+            width: parent.width
+            wrapMode: Text.Wrap
+            text: qsTr("\"%1\" will be moved to the wastebasket. The scene you're using now, and any models and parts, stay as they are.")
+                  .arg(deleteSceneDialog.scene.name)
+        }
+        onAccepted: {
+            let problem = layout.trashScene(scene.file)
+            if (problem) messageDialog.show(qsTr("The observatory can't be deleted"), scene.file + "\n\n" + problem)
+            readyMadeMenu.revision++
+        }
+    }
+
     Dialog {
         id: replaceSceneDialog
         property var scene: ({ name: "", file: "" })
@@ -962,9 +1058,10 @@ ApplicationWindow {
                         property int revision: 0 // goes up when one is saved, to list it
                         y: parent.height
                         width: parent.width
+                        // looked up again each time the editor opens
+                        readonly property var own: app.editorMode && revision >= 0 ? layout.scenesIn(app.scenesDir) : []
                         Repeater {
-                            // looked up again each time the editor opens, for the user's own
-                            model: app.editorMode && readyMadeMenu.revision >= 0 ? layout.readyMadeScenes().concat(layout.scenesIn(app.scenesDir)) : []
+                            model: app.editorMode ? layout.readyMadeScenes().concat(readyMadeMenu.own) : []
                             MenuItem {
                                 required property var modelData
                                 text: modelData.name
@@ -980,6 +1077,15 @@ ApplicationWindow {
                                     replaceSceneDialog.scene = modelData
                                     replaceSceneDialog.open()
                                 }
+                            }
+                        }
+                        // in a Repeater too, which keeps them after the ones above
+                        Repeater {
+                            model: readyMadeMenu.own.length > 0 ? 1 : 0
+                            MenuItem {
+                                text: qsTr("Rename or delete yours...")
+                                font.italic: true
+                                onTriggered: manageScenesDialog.open()
                             }
                         }
                     }

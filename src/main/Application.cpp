@@ -574,7 +574,7 @@ void Application::setupQml()
     
     // The basic shapes, for the user's own part types ("import Astroit.Shapes"). The Astroit
     // module can't provide them: its qmldir gives paths outside the module's folder.
-    for (const char* shape : {"Box", "Cylinder", "Sphere", "Prism", "CornerPrism", "Walls"})
+    for (const char* shape : {"ShapePart", "Box", "Cylinder", "Sphere", "Prism", "CornerPrism", "Walls"})
         qmlRegisterType(m_layout.partUrl(shape), "Astroit.Shapes", 1, 0, shape);
 
     // Prioritize local paths to avoid QRC warnings during development

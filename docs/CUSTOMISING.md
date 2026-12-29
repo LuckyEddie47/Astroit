@@ -20,6 +20,9 @@ the scene editor. Restart it after changing a part that is already in use.
 To make one from your own scene, choose **Save as ready-made...** in the scene editor. It joins
 the **Ready-made observatories...** list, and Astroit tells you which file to send to share it.
 
+**Rename or delete yours...**, at the end of that list, manages the ones you saved. Deleting moves
+the file to the wastebasket.
+
 The file is a name, a description and a list of parts, so you can also write one by hand:
 
 ```yaml
@@ -91,6 +94,38 @@ missing until the controller has sent it. `Dome.qml` in
 [`resources/qml`](../resources/qml) is a full example that shows its own moving shutter.
 
 If a part can't be loaded, a red cube takes its place. Select it to see why.
+
+### Changing a built-in part
+
+Built-in parts can't be edited in place, but you can copy one into `parts/` under a new name and
+change the copy. `Dome.qml`, `Pier.qml`, `MountAzimuth.qml` and `Tube.qml` also need the
+[`meshes`](../resources/qml/meshes) folder beside them. For the dome:
+
+```bash
+cp resources/qml/Dome.qml ~/.config/astroit/parts/"My dome.qml"
+cp -r resources/qml/meshes ~/.config/astroit/parts/
+```
+
+In a copy of a basic shape, such as `Walls.qml`, add `import Astroit.Shapes`, and copy
+`shapes.js` too if the shape uses it. Then choose your part from the **Add Part** list, as the
+scene goes on using the built-in one until you replace it.
+
+## Editing the files
+
+| To change | Edit | With |
+|---|---|---|
+| Your current scene, Dashboard and sidebar | `layout.yaml` | A text editor |
+| A saved observatory | `scenes/<name>.yaml` | A text editor |
+| How a part of your own looks and moves | `parts/<name>.qml` | A text editor or Qt Creator |
+| The shape of an imported model | `models/<name>/` | Blender: import it, change it, and export it as glTF over the same file |
+
+Close Astroit before editing `layout.yaml`: it writes that file when you leave an editor, and
+would replace your changes. For the other files, restart Astroit to see a change to something
+already in the scene. A saved observatory is a separate copy, so editing it changes your scene
+only when you choose it from the list again.
+
+If Astroit can't read `layout.yaml`, it says so and shows the default layout, but leaves your
+file as it is for you to correct.
 
 ## Replacing the whole interface
 

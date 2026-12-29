@@ -32,6 +32,7 @@ private slots:
     void testUserParts();
     void testUserScenes();
     void testSaveScene();
+    void testRenameAndTrashScene();
     void testLoadSceneKeepsWidgetsAndUndoes();
     void testPartAppearanceSaveAndLoad();
     void testUnusablePartValues();
@@ -315,6 +316,49 @@ void TestLayout::testSaveScene()
     QFile broken(dir + "/Shed.yaml");
     QVERIFY(broken.open(QIODevice::ReadOnly));
     QCOMPARE(broken.readAll(), QByteArray("name: [broken"));
+}
+
+void TestLayout::testRenameAndTrashScene()
+{
+    QTemporaryDir config;
+    const QString dir = config.filePath("scenes");
+    auto read = [&](const QString& name) {
+        QFile file(dir + "/" + name);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray("missing");
+    };
+    const QByteArray parts = "scene:\n  - {model: Box.qml, id: hut} # name: not this\n";
+    writeFile(dir + "/a.yaml", "# mine\nname: Old # was New\ndescription: d\n" + parts);
+    writeFile(dir + "/b.yaml", "name: Other\n" + parts);
+    writeFile(dir + "/c.yaml", parts); // no name of its own
+    writeFile(dir + "/d.yaml", "name: >\n  Long\n  name\n" + parts);
+    LayoutConfig layout;
+
+    QVERIFY(!layout.renameScene(dir + "/a.yaml", " ").isEmpty());
+    QVERIFY(!layout.renameScene(dir + "/a.yaml", "other").isEmpty()); // taken
+    QVERIFY(!layout.renameScene(dir + "/none.yaml", "x").isEmpty());
+    QVERIFY(read("a.yaml").contains("name: Old"));
+
+    // only the name changes, and the file's name with it
+    QCOMPARE(layout.renameScene(dir + "/a.yaml", "My \"hut\" \\1"), QString());
+    QCOMPARE(read("a.yaml"), QByteArray("missing"));
+    QCOMPARE(read("My -hut- -1.yaml"), "# mine\nname: \"My \\\"hut\\\" \\\\1\"\ndescription: d\n" + parts);
+    QCOMPARE(layout.renameScene(dir + "/b.yaml", "OTHER"), QString()); // its own name, in capitals
+    QCOMPARE(read("OTHER.yaml"), "name: \"OTHER\"\n" + parts);
+    QCOMPARE(layout.renameScene(dir + "/c.yaml", "Named"), QString());
+    QCOMPARE(read("Named.yaml"), "name: \"Named\"\n" + parts);
+    QCOMPARE(layout.renameScene(dir + "/d.yaml", "Short"), QString());
+
+    QStringList names;
+    for (const QVariant& scene : layout.scenesIn(dir)) {
+        QVERIFY(!scene.toMap().contains("error"));
+        names << scene.toMap()["name"].toString();
+        QVERIFY(layout.loadScene(scene.toMap()["file"].toString()));
+        QCOMPARE(layout.sceneNodes().at(0).id, QString("hut"));
+    }
+    names.sort();
+    QCOMPARE(names, QStringList({"My \"hut\" \\1", "Named", "OTHER", "Short"}));
+
+    QVERIFY(!layout.trashScene(dir + "/none.yaml").isEmpty());
 }
 
 void TestLayout::testLoadSceneKeepsWidgetsAndUndoes()

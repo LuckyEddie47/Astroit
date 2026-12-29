@@ -839,6 +839,89 @@ static bool writeYaml(const QString& path, const YAML::Emitter& out, QString& er
     return true;
 }
 
+// The file in dir whose scene has this name, whatever the file itself is called; empty if none
+QString LayoutConfig::sceneNamed(const QString& dir, const QString& name) const
+{
+    for (const QVariant& entry : scenesIn(dir)) {
+        const QVariantMap scene = entry.toMap();
+        if (!scene.contains("error") && scene["name"].toString().compare(name, Qt::CaseInsensitive) == 0)
+            return scene["file"].toString();
+    }
+    return {};
+}
+
+// A file name made from a scene's name. Never that of another file, such as one that couldn't
+// be read.
+static QString freeSceneFile(const QDir& folder, const QString& name)
+{
+    static const QRegularExpression unsafe("[/\\\\:*?\"<>|\\x00-\\x1f]|^\\.+");
+    const QString base = QString(name).replace(unsafe, "-").left(60).trimmed();
+    QString file = base + ".yaml";
+    for (int n = 2; folder.exists(file); ++n) file = QString("%1 %2.yaml").arg(base).arg(n);
+    return file;
+}
+
+QString LayoutConfig::renameScene(const QString& path, const QString& newName) const
+{
+    const QString name = newName.trimmed();
+    if (name.isEmpty()) return tr("It needs a name.");
+    const QDir folder = QFileInfo(path).dir();
+    const QString taken = sceneNamed(folder.path(), name);
+    if (!taken.isEmpty() && QFileInfo(taken) != QFileInfo(path)) return tr("There is already one called %1.").arg(name);
+
+    try {
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) return file.errorString();
+        const QByteArray original = file.readAll();
+        file.close();
+        const YAML::Node before = YAML::Load(original.toStdString());
+        if (!before.IsMap()) return tr("The file can't be read.");
+        YAML::Node wanted = YAML::Clone(before);
+        wanted["name"] = name.toStdString();
+
+        // Change just that line, to keep comments and spacing written by hand
+        YAML::Emitter line;
+        line << YAML::DoubleQuoted << name.toStdString();
+        const QString entry = QStringLiteral("name: ") + QString::fromUtf8(line.c_str());
+        QString text = QString::fromUtf8(original);
+        static const QRegularExpression nameLine("^name:[^\\r\\n]*", QRegularExpression::MultilineOption);
+        const QRegularExpressionMatch match = nameLine.match(text);
+        if (match.hasMatch()) text.replace(match.capturedStart(), match.capturedLength(), entry);
+        else text.prepend(entry + "\n");
+
+        // Unless that changed the name and nothing else (it doesn't if the name is spread over
+        // several lines, say), write it all afresh
+        bool same = false;
+        try {
+            const YAML::Node after = YAML::Load(text.toStdString());
+            same = after["name"].as<std::string>() == name.toStdString();
+            for (const auto& item : before) {
+                const std::string key = item.first.as<std::string>();
+                if (key != "name") same = same && after[key] && YAML::Dump(after[key]) == YAML::Dump(item.second);
+            }
+        } catch (const YAML::Exception&) {
+            same = false;
+        }
+        const QByteArray changed = same ? text.toUtf8() : QByteArray::fromStdString(YAML::Dump(wanted)) + "\n";
+
+        QSaveFile out(path);
+        if (!out.open(QIODevice::WriteOnly) || out.write(changed) < 0 || !out.commit()) return out.errorString();
+    } catch (const std::exception& e) {
+        return QString::fromStdString(e.what());
+    }
+    // The file is named to match, for sharing. It doesn't matter if this fails.
+    const QString ownName = QFileInfo(path).fileName();
+    if (freeSceneFile(QDir(folder.filePath("none")), name) != ownName)
+        QFile::rename(path, folder.filePath(freeSceneFile(folder, name)));
+    return {};
+}
+
+QString LayoutConfig::trashScene(const QString& path) const
+{
+    QFile file(path);
+    return file.moveToTrash() ? QString() : file.errorString();
+}
+
 QVariantMap LayoutConfig::saveScene(const QString& dir, const QString& sceneName, const QString& description, bool replace) const
 {
     const QString name = sceneName.trimmed();
@@ -847,24 +930,9 @@ QVariantMap LayoutConfig::saveScene(const QString& dir, const QString& sceneName
     const QDir folder(dir);
     if (!folder.mkpath(".")) return {{"error", tr("Can't create the folder %1").arg(dir)}};
 
-    // The file that has this name already, whatever the file itself is called
-    QString path;
-    for (const QVariant& entry : scenesIn(dir)) {
-        const QVariantMap scene = entry.toMap();
-        if (!scene.contains("error") && scene["name"].toString().compare(name, Qt::CaseInsensitive) == 0) {
-            path = scene["file"].toString();
-            break;
-        }
-    }
+    QString path = sceneNamed(dir, name);
     if (!path.isEmpty() && !replace) return {{"error", tr("There is already one called %1.").arg(name)}};
-    if (path.isEmpty()) {
-        static const QRegularExpression unsafe("[/\\\\:*?\"<>|\\x00-\\x1f]|^\\.+");
-        const QString base = QString(name).replace(unsafe, "-").left(60).trimmed();
-        // never over another file, such as one that couldn't be read
-        QString file = base + ".yaml";
-        for (int n = 2; folder.exists(file); ++n) file = QString("%1 %2.yaml").arg(base).arg(n);
-        path = folder.filePath(file);
-    }
+    if (path.isEmpty()) path = folder.filePath(freeSceneFile(folder, name));
 
     QString error;
     try {

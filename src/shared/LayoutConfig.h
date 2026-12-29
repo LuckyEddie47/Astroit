@@ -171,6 +171,9 @@ public:
     // and parts it uses, relative to the config folder, to share along with it. Or error; there is
     // one if dir has a scene of that name already, unless replace is set.
     Q_INVOKABLE QVariantMap saveScene(const QString& dir, const QString& name, const QString& description, bool replace = false) const;
+    // Change a saved scene's file, as listed by scenesIn. Return why not, or an empty string.
+    Q_INVOKABLE QString renameScene(const QString& file, const QString& name) const;
+    Q_INVOKABLE QString trashScene(const QString& file) const; // to the desktop's wastebasket
     // Replaces the scene, but not the widgets. On failure returns false and changes nothing.
     Q_INVOKABLE bool loadScene(const QString& file);
     // Goes back to the scene that loadScene replaced; again for the one before that, so trying
@@ -190,6 +193,7 @@ signals:
     void validationChanged();
 
 private:
+    QString sceneNamed(const QString& dir, const QString& name) const;
     QString findModel(const QString& model) const;
     void emitSettingsChanged();
     WidgetConfig* findWidget(const QString& id, bool& inSidebar);
