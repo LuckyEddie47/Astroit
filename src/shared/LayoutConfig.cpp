@@ -11,6 +11,7 @@
 #include <QDebug>
 #include <QColor>
 #include <QSaveFile>
+#include <QRegularExpression>
 
 namespace Astroit {
 
@@ -34,10 +35,30 @@ QString LayoutConfig::findModel(const QString& model) const
     return {};
 }
 
+const QString LayoutConfig::kPartsFolder = QStringLiteral("parts");
+
 bool LayoutConfig::modelExists(const QString& model) const
 {
     if (model.isEmpty() || model.startsWith('#')) return true;           // built-in primitive
-    return !findModel(model).isEmpty();
+    static const QRegularExpression data("\\.(glb|gltf|mesh)$", QRegularExpression::CaseInsensitiveOption);
+    return data.match(model).hasMatch() ? !findModel(model).isEmpty() : !partUrl(model).isEmpty();
+}
+
+QUrl LayoutConfig::partUrl(const QString& model) const
+{
+    const QString file = model.endsWith(".qml") ? model : model + ".qml";
+    const QString name = file.startsWith(kPartsFolder + "/") ? file.mid(kPartsFolder.size() + 1) : file;
+    static const QRegularExpression folder("[/\\\\:]");
+    if (name.contains(folder)) return {};
+    return modelUrl(file);
+}
+
+QVariantList LayoutConfig::partsIn(const QString& dir) const
+{
+    QVariantList parts;
+    for (const QFileInfo& info : QDir(dir).entryInfoList({"*.qml"}, QDir::Files, QDir::Name | QDir::IgnoreCase))
+        parts << QVariantMap{{"name", info.completeBaseName()}, {"model", kPartsFolder + "/" + info.fileName()}};
+    return parts;
 }
 
 QUrl LayoutConfig::modelUrl(const QString& model) const
@@ -615,16 +636,27 @@ QVariantList LayoutConfig::readyMadeScenes(const QString& dir) const
     QVariantList scenes{QVariantMap{{"name", tr("Dome")},
                                     {"description", tr("A round dome with a shutter")},
                                     {"file", QString()}}};
-    const QFileInfoList files = QDir(dir).entryInfoList({"*.yaml"}, QDir::Files, QDir::Name);
+    return scenes + scenesIn(dir);
+}
+
+QVariantList LayoutConfig::scenesIn(const QString& dir) const
+{
+    QVariantList scenes;
+    const QFileInfoList files = QDir(dir).entryInfoList({"*.yaml", "*.yml"}, QDir::Files, QDir::Name);
     for (const QFileInfo& info : files) {
+        QVariantMap entry{{"name", info.completeBaseName()}, {"description", QString()}, {"file", info.filePath()}};
         try {
-            const YAML::Node scene = readSceneFile(info.filePath());
-            scenes << QVariantMap{{"name", QString::fromStdString(scene["name"].as<std::string>())},
-                                  {"description", QString::fromStdString(scene["description"].as<std::string>(""))},
-                                  {"file", info.filePath()}};
+            const YAML::Node file = readSceneFile(info.filePath());
+            const YAML::Node nodes = file.IsMap() ? file["scene"] : YAML::Node();
+            if (!nodes.IsDefined() || !nodes.IsSequence() || parseScene(nodes).isEmpty())
+                throw std::runtime_error(tr("It has no list of parts called \"scene\".").toStdString());
+            entry["name"] = QString::fromStdString(file["name"].as<std::string>(info.completeBaseName().toStdString()));
+            entry["description"] = QString::fromStdString(file["description"].as<std::string>(""));
         } catch (const std::exception& e) {
-            qWarning() << "Skipping scene" << info.filePath() << e.what();
+            entry["error"] = QString::fromStdString(e.what());
+            qWarning() << "Unusable scene" << info.filePath() << e.what();
         }
+        scenes << entry;
     }
     return scenes;
 }

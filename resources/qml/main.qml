@@ -225,8 +225,7 @@ ApplicationWindow {
         onAccepted: {
             let result = app.importModel(selectedFile)
             if (result.error) {
-                importErrorDialog.message = result.error
-                importErrorDialog.open()
+                importErrorDialog.show(qsTr("The model can't be imported"), result.error)
             } else {
                 addPart(result.name, result.model, Qt.vector3d(0.5, 0.5, 0.5))
             }
@@ -275,7 +274,11 @@ ApplicationWindow {
     Dialog {
         id: importErrorDialog
         property string message: ""
-        title: qsTr("The model can't be imported")
+        function show(heading, reason) {
+            title = heading
+            message = reason
+            open()
+        }
         anchors.centerIn: parent
         width: 380
         modal: true
@@ -302,7 +305,8 @@ ApplicationWindow {
         }
         onAccepted: {
             selectedSceneNode = null
-            layout.loadScene(scene.file)
+            if (!layout.loadScene(scene.file))
+                importErrorDialog.show(qsTr("The observatory can't be loaded"), scene.file)
         }
     }
 
@@ -893,7 +897,8 @@ ApplicationWindow {
                         y: parent.height
                         width: parent.width
                         Repeater {
-                            model: layout.readyMadeScenes()
+                            // looked up again each time the editor opens, for the user's own
+                            model: app.editorMode ? layout.readyMadeScenes().concat(layout.scenesIn(app.scenesDir)) : []
                             MenuItem {
                                 required property var modelData
                                 text: modelData.name
@@ -901,6 +906,11 @@ ApplicationWindow {
                                 ToolTip.visible: hovered && modelData.description !== ""
                                 ToolTip.delay: 500
                                 onTriggered: {
+                                    if (modelData.error) {
+                                        importErrorDialog.show(qsTr("The observatory can't be loaded"),
+                                                               modelData.file + "\n\n" + modelData.error)
+                                        return
+                                    }
                                     replaceSceneDialog.scene = modelData
                                     replaceSceneDialog.open()
                                 }
@@ -957,13 +967,13 @@ ApplicationWindow {
                         { name: qsTr("Pier"), base: "pier", model: "Pier.qml" },
                         { name: qsTr("Mount"), base: "mount", model: "MountAzimuth.qml" },
                         { name: qsTr("Telescope tube"), base: "tube", model: "Tube.qml" }
-                    ]
+                    ].concat(app.editorMode ? layout.partsIn(app.partsDir) : []) // the user's own
                 }
                 Button {
                     text: "+"
                     onClicked: {
                         let part = assetCombo.model[assetCombo.currentIndex]
-                        addPart(part.base, part.model, part.size || Qt.vector3d(1, 1, 1))
+                        addPart(part.base || part.name, part.model, part.size || Qt.vector3d(1, 1, 1))
                     }
                 }
             }

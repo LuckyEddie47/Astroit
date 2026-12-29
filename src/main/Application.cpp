@@ -11,6 +11,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QTimer>
+#include <QCommandLineParser>
 #include <QStyleHints>
 #include <QIcon>
 #include <QQmlContext>
@@ -19,34 +20,22 @@
 
 #ifdef Q_OS_UNIX
 #include <unistd.h>
+#endif
 
 #include "ModelImporter.h"
 
 namespace {
 
-// Copies of resources/qml on disk, tried before the compiled-in resources. The first is
-// build/src/resources/qml, refreshed by each build (see CLAUDE.md, "QML loading").
-QStringList qmlFileFallbacks()
+// The interface of a development build: build/src/resources/qml, refreshed by each build (see
+// CLAUDE.md, "QML loading"). An installed copy has none. Never looked for relative to the
+// working directory, or the interface would depend on where Astroit was started.
+QString buildQmlDirectory()
 {
-    return {
-        QCoreApplication::applicationDirPath() + "/../resources/qml/main.qml",
-        "resources/qml/main.qml",
-        "../resources/qml/main.qml"
-    };
-}
-
-// The folder main.qml is loaded from: the first copy on disk, else the compiled-in
-// resources. Scene models ("Dome.qml") are found relative to it.
-QString qmlDirectory()
-{
-    for (const QString& fb : qmlFileFallbacks()) {
-        if (QFile::exists(fb)) return QFileInfo(fb).absolutePath();
-    }
-    return Astroit::LayoutConfig::kModelResourceDir;
+    const QDir dir(QCoreApplication::applicationDirPath() + "/../resources/qml");
+    return dir.exists("main.qml") ? dir.absolutePath() : QString();
 }
 
 } // namespace
-#endif
 
 namespace Astroit {
 
@@ -343,8 +332,35 @@ void Application::updateBrokerConfig()
     m_controllerManager.updateBrokerConfig(m_config.broker(), m_config.mqttTimeout(), m_config.reconnectInterval());
 }
 
+bool Application::parseArguments()
+{
+    QCommandLineParser parser;
+    parser.setApplicationDescription(tr("Monitors observatory equipment over MQTT"));
+    parser.addHelpOption();
+    parser.addVersionOption();
+    const QCommandLineOption qmlDir("qml-dir", tr("Use the interface in <folder>, a changed copy of Astroit's "
+                                                  "resources/qml, instead of the built-in one."), "folder");
+    parser.addOption(qmlDir);
+    parser.process(m_app);
+
+    if (!parser.isSet(qmlDir)) {
+        m_qmlDir = buildQmlDirectory();
+        return true;
+    }
+    const QDir dir(parser.value(qmlDir));
+    if (parser.value(qmlDir).isEmpty() || !dir.exists("main.qml")) {
+        std::cerr << "--qml-dir: there is no main.qml in \"" << parser.value(qmlDir).toStdString() << "\"" << std::endl;
+        return false;
+    }
+    m_qmlDir = dir.absolutePath();
+    m_customQml = true;
+    return true;
+}
+
 bool Application::initialize()
 {
+    if (!parseArguments()) return false;
+
     qmlRegisterType<ControllerProxy>("Astroit", 1, 0, "ControllerProxy");
     qmlRegisterUncreatableType<CapabilityRegistry>("Astroit", 1, 0, "CapabilityRegistry", "Access through app.caps");
     qmlRegisterUncreatableType<LayoutConfig>("Astroit", 1, 0, "LayoutConfig", "Access through app.layout");
@@ -415,6 +431,11 @@ bool Application::setupPaths()
         }
     }
 
+    // Where users put their own part types and ready-made observatories; made so they can be found
+    for (const QString& name : {partsDir(), scenesDir()}) {
+        if (!dir.mkpath(name)) std::cerr << "Failed to create folder: " << name.toStdString() << std::endl;
+    }
+
     if (!dir.exists(m_logDir)) {
         if (!dir.mkpath(m_logDir)) {
             std::cerr << "Failed to create log directory: " << m_logDir.toStdString() << std::endl;
@@ -452,8 +473,8 @@ bool Application::loadConfiguration()
     }
 
     // Load layout; its models are checked where the scene will load them from
-    // (the config folder holds imported ones)
-    m_layout.setModelSearchPaths({qmlDirectory(), m_configDir});
+    // (the config folder holds imported ones, and the user's own parts)
+    m_layout.setModelSearchPaths({m_qmlDir.isEmpty() ? LayoutConfig::kModelResourceDir : m_qmlDir, m_configDir});
     if (!QFile::exists(m_layoutPath)) {
         m_layout.setDefaults();
         m_layout.saveToFile(m_layoutPath, errorMessage);
@@ -551,24 +572,23 @@ void Application::setupQml()
     m_engine.rootContext()->setContextProperty("valueMappingEngine", &m_valueMappingEngine);
     m_engine.rootContext()->setContextProperty("controllerModel", m_controllerListModel);
     
+    // The basic shapes, for the user's own part types ("import Astroit.Shapes"). The Astroit
+    // module can't provide them: its qmldir gives paths outside the module's folder.
+    for (const char* shape : {"Box", "Cylinder", "Sphere", "Prism", "CornerPrism", "Walls"})
+        qmlRegisterType(m_layout.partUrl(shape), "Astroit.Shapes", 1, 0, shape);
+
     // Prioritize local paths to avoid QRC warnings during development
     QStringList urls;
     
-    // Add local fallbacks first
-    for (const QString& fb : qmlFileFallbacks()) {
-        if (QFile::exists(fb)) {
-            QString url = QUrl::fromLocalFile(fb).toString();
-            urls.append(url);
-            
-            // Add the directory to import paths
-            QFileInfo info(fb);
-            m_engine.addImportPath(info.absolutePath());
-            m_engine.addImportPath(info.absolutePath() + "/widgets");
-        }
+    if (!m_qmlDir.isEmpty()) {
+        urls.append(QUrl::fromLocalFile(m_qmlDir + "/main.qml").toString());
+        m_engine.addImportPath(m_qmlDir);
+        m_engine.addImportPath(m_qmlDir + "/widgets");
     }
 
-    // Then the compiled-in copy, where qt_add_qml_module puts it
-    urls.append("qrc" + LayoutConfig::kModelResourceDir + "/main.qml");
+    // Then the compiled-in copy, where qt_add_qml_module puts it. Not in place of an interface
+    // the user asked for: that has to be put right, not hidden.
+    if (!m_customQml) urls.append("qrc" + LayoutConfig::kModelResourceDir + "/main.qml");
     
     connect(&m_engine, &QQmlApplicationEngine::objectCreated,
         &m_app, [this](QObject *obj, const QUrl &objUrl) {

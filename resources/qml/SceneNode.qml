@@ -75,19 +75,32 @@ Node {
         // Handle QML models
         Loader {
             id: qmlModelLoader
+            readonly property string model: (nodeData && nodeData.model) || ""
+            readonly property bool imported: /\.(glb|gltf)$/i.test(model)
+            // Why a part type can't be shown. ImportedModel then stands in for it.
+            property string problem: ""
+            onModelChanged: problem = ""
             source: {
-                if (!nodeData || !nodeData.model) return "";
-                let m = nodeData.model;
-                if (m.endsWith(".qml")) return m;
-                if (/\.(glb|gltf)$/i.test(m)) return "ImportedModel.qml";
-                // Auto-append .qml if it's a known component name and not a primitive
-                if (!m.startsWith("#") && !m.endsWith(".mesh")) {
-                    return m + ".qml";
-                }
-                return "";
+                if (model === "" || model.startsWith("#") || /\.mesh$/i.test(model)) return "";
+                if (imported || problem !== "") return "ImportedModel.qml";
+                let url = layout.partUrl(model)
+                return String(url) === "" ? "ImportedModel.qml" : url
+            }
+            // later, as this can happen while source is still being worked out
+            function fail(reason) { Qt.callLater(() => { problem = reason }) }
+            onStatusChanged: {
+                if (status !== Loader.Error || problem !== "") return
+                let component = Qt.createComponent(source)
+                fail(qsTr("This part can't be loaded: %1").arg(component ? component.errorString().trim() : source))
             }
             onLoaded: {
+                if (item && !(item instanceof Node)) {
+                    fail(qsTr("This part can't be shown: it has to be a Node from QtQuick3D."))
+                    return
+                }
                 if (item) {
+                    if (!source.toString().endsWith("ImportedModel.qml")) setModelError(nodeData.id, "")
+                    else if (!imported) item.problem = problem || qsTr("There is no part type called %1.").arg(model)
                     item.parent = modelNode
                     if (item.hasOwnProperty("partColor"))
                         item.partColor = Qt.binding(function() { return (nodeData && nodeData.color) || "" })
@@ -108,7 +121,7 @@ Node {
                         item.controller = Qt.binding(function() { return motionNode.targetController })
                     // imported models; last, as this loads the file
                     if (item.hasOwnProperty("source") && source.toString().endsWith("ImportedModel.qml"))
-                        item.source = Qt.binding(function() { return nodeData ? layout.modelUrl(nodeData.model) : "" })
+                        item.source = Qt.binding(function() { return qmlModelLoader.imported ? layout.modelUrl(qmlModelLoader.model) : "" })
                 }
             }
         }

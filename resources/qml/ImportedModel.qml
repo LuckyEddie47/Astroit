@@ -17,6 +17,8 @@ Node {
     property bool alert: false
     property bool seeThrough: false
     property url source
+    // Set instead of source when this only stands in for a part that can't be shown
+    property string problem: ""
 
     readonly property bool clickThrough: seeThrough
     property bool failed: false
@@ -55,7 +57,9 @@ Node {
     function loaded() {
         let error = ""
         models = []
-        if (loader.status === RuntimeLoader.Success) {
+        if (problem !== "") {
+            error = problem
+        } else if (loader.status === RuntimeLoader.Success) {
             models = collectModels(loader, [])
             applyMaterials()
             if (models.length === 0) error = qsTr("There are no shapes in this model that can be shown.")

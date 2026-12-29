@@ -29,6 +29,8 @@ private slots:
     void testImportModelFailures_data();
     void testImportModelFailures();
     void testReadyMadeScenes();
+    void testUserParts();
+    void testUserScenes();
     void testLoadSceneKeepsWidgetsAndUndoes();
     void testPartAppearanceSaveAndLoad();
     void testUnusablePartValues();
@@ -123,7 +125,7 @@ void TestLayout::testModelLookup()
     QVERIFY(layout.modelExists("Dome.qml"));
     QVERIFY(!layout.modelExists("Tube.qml"));
     QVERIFY(layout.modelExists("#Cube"));                         // primitive
-    QVERIFY(layout.modelExists(qmlDir.filePath("Dome.qml")));     // absolute path
+    QVERIFY(!layout.modelExists(qmlDir.filePath("Dome.qml")));    // code: only from the known folders
     QVERIFY(!layout.modelExists(qmlDir.filePath("Tube.qml")));
     // not relative to the working directory: the scene never loads models from there
     layout.setModelSearchPaths({});
@@ -296,6 +298,61 @@ static void writeFile(const QString& path, const QByteArray& content)
     QFile file(path);
     QVERIFY(file.open(QIODevice::WriteOnly));
     file.write(content);
+}
+
+void TestLayout::testUserParts()
+{
+    QTemporaryDir qmlDir, config;
+    writeFile(qmlDir.filePath("Box.qml"), "x");
+    writeFile(config.filePath("parts/My roof.qml"), "x");
+    writeFile(config.filePath("parts/readme.txt"), "x");
+    writeFile(config.filePath("parts/inner/Deep.qml"), "x");
+    writeFile(config.filePath("models/a/a.glb"), "x");
+    LayoutConfig layout;
+    layout.setModelSearchPaths({qmlDir.path(), config.path()});
+
+    const QVariantList parts = layout.partsIn(config.filePath("parts"));
+    QCOMPARE(parts.size(), 1);
+    QCOMPARE(parts.at(0).toMap()["name"].toString(), QString("My roof"));
+    const QString model = parts.at(0).toMap()["model"].toString();
+    QCOMPARE(model, QString("parts/My roof.qml"));
+    QCOMPARE(layout.partUrl(model), QUrl::fromLocalFile(config.filePath(model)));
+    QVERIFY(layout.modelExists(model));
+    QCOMPARE(layout.partUrl("Box"), QUrl::fromLocalFile(qmlDir.filePath("Box.qml")));
+    QVERIFY(layout.modelExists("models/a/a.glb"));
+    QVERIFY(layout.partsIn(config.filePath("none")).isEmpty());
+
+    // a scene can't have code loaded from anywhere else
+    const QStringList elsewhere{"parts/../Box.qml", "../Box.qml", "parts/inner/Deep.qml", "http://localhost/Box.qml", "http://localhost/Box",
+                                "file://" + qmlDir.filePath("Box.qml"), qmlDir.filePath("Box.qml"), "qrc:/Box.qml", "parts/None.qml"};
+    for (const QString& path : elsewhere) {
+        QVERIFY2(layout.partUrl(path).isEmpty(), qPrintable(path));
+        QVERIFY2(!layout.modelExists(path), qPrintable(path));
+    }
+}
+
+void TestLayout::testUserScenes()
+{
+    QTemporaryDir dir;
+    writeFile(dir.filePath("a.yaml"), "name: Mine\ndescription: At home\nscene:\n  - {model: Box.qml, id: hut}\n");
+    writeFile(dir.filePath("b.yml"), "scene:\n  - {model: Box.qml, id: hut}\n");
+    writeFile(dir.filePath("c.yaml"), "name: [broken");
+    writeFile(dir.filePath("d.yaml"), "name: No parts\n");
+    writeFile(dir.filePath("e.yaml"), "just text");
+    writeFile(dir.filePath("f.yaml"), "name: Bad\nscene:\n  - {model: Box.qml, id: hut, offset: [1, x]}\n");
+    LayoutConfig layout;
+    const QVariantList scenes = layout.scenesIn(dir.path());
+    QCOMPARE(scenes.size(), 6);
+    QCOMPARE(scenes.at(0).toMap()["name"].toString(), QString("Mine"));
+    QCOMPARE(scenes.at(0).toMap()["description"].toString(), QString("At home"));
+    QCOMPARE(scenes.at(1).toMap()["name"].toString(), QString("b")); // named after its file
+    for (int i = 0; i < 6; ++i) {
+        const QVariantMap scene = scenes.at(i).toMap();
+        QCOMPARE(scene["error"].toString().isEmpty(), i < 2);
+        QCOMPARE(layout.loadScene(scene["file"].toString()), i < 2);
+    }
+    QCOMPARE(layout.sceneNodes().size(), 1);
+    QVERIFY(layout.scenesIn(dir.filePath("none")).isEmpty());
 }
 
 static QByteArray glb(const QByteArray& json)

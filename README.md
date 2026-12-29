@@ -16,6 +16,11 @@ Cross-platform Qt6/C++ application for monitoring astronomical observatory equip
 - **Simulator**: Mock MQTT client for testing
 - **Shared library**: Common utilities
 
+## Customising
+
+The 3D scene, Dashboard and sidebar are changed in the app. To add your own ready-made
+observatories, part types or a changed interface, see [docs/CUSTOMISING.md](docs/CUSTOMISING.md).
+
 ## Linux AppImage
 
 ```bash

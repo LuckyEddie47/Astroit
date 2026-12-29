@@ -96,6 +96,15 @@ public:
     bool modelExists(const QString& model) const;
     // Where to load a model file from, by the same rules; empty if it doesn't exist
     Q_INVOKABLE QUrl modelUrl(const QString& model) const;
+
+    // The user's own part types, in this folder beside layout.yaml; "parts/<file>.qml" as a model
+    static const QString kPartsFolder;
+    // Where to load a part type (QML) from; empty if there is none. It can only be a built-in one
+    // or one in kPartsFolder: QML is program code, and a scene from someone else must not be able
+    // to run it from anywhere else, such as a web address.
+    Q_INVOKABLE QUrl partUrl(const QString& model) const;
+    // The part types in dir, for the editor: name and model
+    Q_INVOKABLE QVariantList partsIn(const QString& dir) const;
     
     void setDefaults();
     // setDefaults for a layout already on show: updates it, and undoLoadScene can bring the
@@ -156,6 +165,8 @@ public:
     // description and file, which is what loadScene takes; it is empty for the default.
     static const QString kSceneResourceDir;
     Q_INVOKABLE QVariantList readyMadeScenes(const QString& dir = kSceneResourceDir) const;
+    // The same for the files in dir alone. One that can't be used has error too, saying why.
+    Q_INVOKABLE QVariantList scenesIn(const QString& dir) const;
     // Replaces the scene, but not the widgets. On failure returns false and changes nothing.
     Q_INVOKABLE bool loadScene(const QString& file);
     // Goes back to the scene that loadScene replaced; again for the one before that, so trying

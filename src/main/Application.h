@@ -30,6 +30,9 @@ class Application : public QObject
     Q_PROPERTY(int sceneEditorWidth READ sceneEditorWidth WRITE setSceneEditorWidth NOTIFY sceneEditorWidthChanged)
     // Shown at startup if layout.yaml couldn't be read; empty otherwise
     Q_PROPERTY(QString layoutProblem READ layoutProblem CONSTANT)
+    // The user's own part types (*.qml) and ready-made observatories (*.yaml)
+    Q_PROPERTY(QString partsDir READ partsDir CONSTANT)
+    Q_PROPERTY(QString scenesDir READ scenesDir CONSTANT)
     Q_PROPERTY(int sidebarWidth READ sidebarWidth WRITE setSidebarWidth NOTIFY sidebarWidthChanged)
     Q_PROPERTY(QString sidebarPosition READ sidebarPosition WRITE setSidebarPosition NOTIFY sidebarPositionChanged)
 
@@ -78,6 +81,9 @@ public:
     void setEditorMode(bool mode);
 
     QString layoutProblem() const { return m_layoutProblem; }
+
+    QString partsDir() const { return m_configDir + "/" + LayoutConfig::kPartsFolder; }
+    QString scenesDir() const { return m_configDir + "/scenes"; }
 
     int sidebarWidth() const { return m_config.gui().sidebarWidth; }
     void setSidebarWidth(int width);
@@ -132,6 +138,7 @@ signals:
 
 private:
     bool initialize();
+    bool parseArguments();
     bool setupPaths();
     bool loadConfiguration();
     bool setupLogger();
@@ -142,6 +149,8 @@ private:
     QGuiApplication m_app;
     
     QString m_configDir;
+    QString m_qmlDir;          // folder of the interface; empty for the compiled-in one
+    bool m_customQml = false;  // chosen with --qml-dir
     QString m_migratedFrom;   // settings folder copied from on first run after the rename, if any
     QString m_configPath;
     QString m_layoutPath;
