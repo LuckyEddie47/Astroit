@@ -58,13 +58,18 @@ Node {
         opacity: stale ? 0.35 : 1.0
 
         // The model, sized and moved so its hinge point is at the origin, which the motion turns
-        // about. Parts mounted on this one aren't in here, so its size doesn't affect them.
+        // about, then turned by its own angle. Parts mounted on this one aren't in here, so its
+        // size and angle don't affect them, and neither affects the axis of the motion.
         Node {
-            id: modelNode
-            readonly property vector3d size: (nodeData && nodeData.size) ? nodeData.size : Qt.vector3d(1, 1, 1)
-            readonly property vector3d pivot: (nodeData && nodeData.pivot) ? nodeData.pivot : Qt.vector3d(0, 0, 0)
-            scale: size
-            position: pivot.times(size).times(-1)
+            eulerRotation: (nodeData && nodeData.modelRotation) ? nodeData.modelRotation : Qt.vector3d(0, 0, 0)
+
+            Node {
+                id: modelNode
+                readonly property vector3d size: (nodeData && nodeData.size) ? nodeData.size : Qt.vector3d(1, 1, 1)
+                readonly property vector3d pivot: (nodeData && nodeData.pivot) ? nodeData.pivot : Qt.vector3d(0, 0, 0)
+                scale: size
+                position: pivot.times(size).times(-1)
+            }
         }
         
         // Handle QML models

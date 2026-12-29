@@ -19,7 +19,13 @@ Rectangle {
     component VectorField: RowLayout {
         id: field
         property vector3d value: Qt.vector3d(0, 0, 0)
+        property string hint: ""
         signal edited(vector3d value)
+
+        HoverHandler { id: fieldHover }
+        ToolTip.text: hint
+        ToolTip.visible: hint !== "" && fieldHover.hovered
+        ToolTip.delay: 500
 
         Repeater {
             model: ["x", "y", "z"]
@@ -157,10 +163,11 @@ Rectangle {
                     onEdited: (value) => updateNode("size", value)
                 }
 
-                Label { text: qsTr("Angle (X, Y, Z), degrees:") }
+                Label { text: qsTr("Reference angle (X, Y, Z), degrees:") }
                 VectorField {
                     value: activeNode ? activeNode.rotation : Qt.vector3d(0, 0, 0)
                     onEdited: (value) => updateNode("rotation", value)
+                    hint: qsTr("Where the part points before any motion is added.\nAlso turns its motion axis and the parts mounted on it.")
                 }
 
                 Label {
@@ -171,6 +178,13 @@ Rectangle {
                 VectorField {
                     value: activeNode ? activeNode.pivot : Qt.vector3d(0, 0, 0)
                     onEdited: (value) => updateNode("pivot", value)
+                }
+
+                Label { text: qsTr("Model angle (X, Y, Z), degrees:") }
+                VectorField {
+                    value: activeNode ? activeNode.modelRotation : Qt.vector3d(0, 0, 0)
+                    onEdited: (value) => updateNode("modelRotation", value)
+                    hint: qsTr("Straightens a model that was drawn facing the wrong way.\nTurns only its shape, about the hinge point, not its motion axis\nor the parts mounted on it.")
                 }
 
                 Label { text: qsTr("Colour:") }

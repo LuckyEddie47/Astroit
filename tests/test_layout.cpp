@@ -167,7 +167,7 @@ void TestLayout::testPartAppearanceSaveAndLoad()
     saved.clear();
     saved.addSceneNode({{"id", "flap"}, {"model", "Box.qml"},
                         {"rotation", QVector3D(0, 90, 0)}, {"size", QVector3D(0.5f, 0.03f, 1)},
-                        {"pivot", QVector3D(-0.5f, 0, 0)}, {"color", "#336699"}, {"encloses", true},
+                        {"pivot", QVector3D(-0.5f, 0, 0)}, {"modelRotation", QVector3D(0, 0, 90)}, {"color", "#336699"}, {"encloses", true},
                         {"motion", QVariantMap{{"type", "rotation"}, {"axis", QVector3D(0, 0, 1)},
                                                {"property", "Observatory.ShutterPosition"},
                                                {"mapping", QVariantMap{{"type", "linear"}, {"in_max", 100}, {"out_max", 45}}}}}});
@@ -181,13 +181,15 @@ void TestLayout::testPartAppearanceSaveAndLoad()
     QCOMPARE(flap.rotation, QVector3D(0, 90, 0));
     QCOMPARE(flap.size, QVector3D(0.5f, 0.03f, 1));
     QCOMPARE(flap.pivot, QVector3D(-0.5f, 0, 0));
+    QCOMPARE(flap.modelRotation, QVector3D(0, 0, 90));
+    QCOMPARE(loaded.sceneNodesVariant().at(0).toMap()["modelRotation"].value<QVector3D>(), QVector3D(0, 0, 90));
     QCOMPARE(flap.color, QString("#336699"));
     QVERIFY(flap.encloses);
     QCOMPARE(flap.motion.mapping.outMax, 45.0);
     // a part saved before these existed looks as it did
     const SceneNodeConfig plain = loaded.sceneNodes().at(1);
     QCOMPARE(plain.size, QVector3D(1, 1, 1));
-    QVERIFY(plain.rotation.isNull() && plain.pivot.isNull() && plain.color.isEmpty() && !plain.encloses);
+    QVERIFY(plain.rotation.isNull() && plain.pivot.isNull() && plain.modelRotation.isNull() && plain.color.isEmpty() && !plain.encloses);
 
     CapabilityRegistry caps;
     loaded.setModelSearchPaths({QStringLiteral(SOURCE_QML_DIR)});

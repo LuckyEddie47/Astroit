@@ -284,6 +284,7 @@ static void applyNodeConfig(SceneNodeConfig& s, const QVariantMap& config)
     if (config.contains("rotation")) s.rotation = config["rotation"].value<QVector3D>();
     if (config.contains("size")) s.size = usableSize(config["size"].value<QVector3D>());
     if (config.contains("pivot")) s.pivot = config["pivot"].value<QVector3D>();
+    if (config.contains("modelRotation")) s.modelRotation = config["modelRotation"].value<QVector3D>();
     if (config.contains("color")) {
         // a mistyped colour leaves the part as it was
         const QString color = config["color"].toString();
@@ -384,6 +385,7 @@ QVariantList LayoutConfig::sceneNodesVariant() const
         map["rotation"] = s.rotation;
         map["size"] = s.size;
         map["pivot"] = s.pivot;
+        map["modelRotation"] = s.modelRotation;
         map["color"] = s.color;
         map["encloses"] = s.encloses;
         map["controller"] = s.controller;
@@ -577,6 +579,7 @@ static QList<SceneNodeConfig> parseScene(const YAML::Node& scene)
         s.rotation = parseVector(sNode["rotation"], s.rotation);
         s.size = usableSize(parseVector(sNode["size"], s.size));
         s.pivot = parseVector(sNode["pivot"], s.pivot);
+        s.modelRotation = parseVector(sNode["modelRotation"], s.modelRotation);
         if (sNode["color"]) s.color = usableColor(QString::fromStdString(sNode["color"].as<std::string>()));
         if (sNode["encloses"]) s.encloses = sNode["encloses"].as<bool>();
         if (sNode["controller"]) s.controller = QString::fromStdString(sNode["controller"].as<std::string>());
@@ -791,6 +794,7 @@ bool LayoutConfig::saveToFile(const QString& filePath, QString& errorMessage)
             if (!s.rotation.isNull()) emitVector("rotation", s.rotation);
             if (s.size != QVector3D(1, 1, 1)) emitVector("size", s.size);
             if (!s.pivot.isNull()) emitVector("pivot", s.pivot);
+            if (!s.modelRotation.isNull()) emitVector("modelRotation", s.modelRotation);
             if (!s.color.isEmpty()) out << YAML::Key << "color" << YAML::Value << YAML::DoubleQuoted << s.color.toStdString();
             if (s.encloses) out << YAML::Key << "encloses" << YAML::Value << true;
             if (!s.controller.isEmpty()) out << YAML::Key << "controller" << YAML::Value << s.controller.toStdString();

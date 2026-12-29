@@ -42,6 +42,7 @@ struct SceneNodeConfig {
     // The point of the model that sits at offset and that it turns about, in the model's own
     // units before size is applied: for the basic shapes, -0.5 to 0.5 is edge to edge
     QVector3D pivot;
+    QVector3D modelRotation;      // turns only the model, about its hinge point, once sized
     QString color;                // "#RRGGBB" or a name; empty for the model's own
     // Highlighted along with this controller, for a part with no live data of its own; empty:
     // the controller that moves it, or what it is mounted on
