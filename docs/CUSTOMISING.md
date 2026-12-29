@@ -17,9 +17,10 @@ the scene editor. Restart it after changing a part that is already in use.
 
 ## Ready-made observatories
 
-A ready-made observatory is a name, a description and a list of parts. To make one from your
-own scene, copy the `scene:` section of `~/.config/astroit/layout.yaml` into a new file and
-put the name and description above it:
+To make one from your own scene, choose **Save as ready-made...** in the scene editor. It joins
+the **Ready-made observatories...** list, and Astroit tells you which file to send to share it.
+
+The file is a name, a description and a list of parts, so you can also write one by hand:
 
 ```yaml
 name: "Garden shed"
@@ -33,8 +34,8 @@ scene:
     color: "#a8622a"
 ```
 
-To share it, send that file. If its parts use `models/...` or `parts/...`, send those too: a
-part whose file is missing is shown as a red cube. Astroit's own examples are in
+If its parts use `models/...` or `parts/...`, whoever you send it to needs those too,
+in the same folders (all of `models/<name>/` for a model). A part whose file is missing is shown as a red cube. Astroit's own examples are in
 [`resources/scenes`](../resources/scenes).
 
 ## Part types

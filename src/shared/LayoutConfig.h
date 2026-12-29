@@ -167,6 +167,10 @@ public:
     Q_INVOKABLE QVariantList readyMadeScenes(const QString& dir = kSceneResourceDir) const;
     // The same for the files in dir alone. One that can't be used has error too, saying why.
     Q_INVOKABLE QVariantList scenesIn(const QString& dir) const;
+    // Saves the scene to dir as a ready-made one. Returns file, and needs: the user's own models
+    // and parts it uses, relative to the config folder, to share along with it. Or error; there is
+    // one if dir has a scene of that name already, unless replace is set.
+    Q_INVOKABLE QVariantMap saveScene(const QString& dir, const QString& name, const QString& description, bool replace = false) const;
     // Replaces the scene, but not the widgets. On failure returns false and changes nothing.
     Q_INVOKABLE bool loadScene(const QString& file);
     // Goes back to the scene that loadScene replaced; again for the one before that, so trying

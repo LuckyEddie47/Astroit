@@ -794,6 +794,103 @@ static void emitWidgets(YAML::Emitter& out, const char* key, const QList<WidgetC
     out << YAML::EndSeq;
 }
 
+static void emitScene(YAML::Emitter& out, const QList<SceneNodeConfig>& nodes)
+{
+    out << YAML::Key << "scene" << YAML::Value << YAML::BeginSeq;
+    for (const auto& s : nodes) {
+        out << YAML::BeginMap;
+        out << YAML::Key << "model" << YAML::Value << s.model.toStdString();
+        out << YAML::Key << "id" << YAML::Value << s.id.toStdString();
+        out << YAML::Key << "parent" << YAML::Value << s.parentId.toStdString();
+        out << YAML::Key << "offset" << YAML::Flow << YAML::BeginSeq << s.offset.x() << s.offset.y() << s.offset.z() << YAML::EndSeq;
+        
+        // only what differs from a plain part, to keep the file readable
+        auto emitVector = [&out](const char* key, const QVector3D& v) {
+            out << YAML::Key << key << YAML::Flow << YAML::BeginSeq << v.x() << v.y() << v.z() << YAML::EndSeq;
+        };
+        if (!s.rotation.isNull()) emitVector("rotation", s.rotation);
+        if (s.size != QVector3D(1, 1, 1)) emitVector("size", s.size);
+        if (!s.pivot.isNull()) emitVector("pivot", s.pivot);
+        if (!s.modelRotation.isNull()) emitVector("modelRotation", s.modelRotation);
+        if (!s.color.isEmpty()) out << YAML::Key << "color" << YAML::Value << YAML::DoubleQuoted << s.color.toStdString();
+        if (s.encloses) out << YAML::Key << "encloses" << YAML::Value << true;
+        if (!s.controller.isEmpty()) out << YAML::Key << "controller" << YAML::Value << s.controller.toStdString();
+        
+        if (s.motion.type != "none" && !s.motion.type.isEmpty()) {
+            out << YAML::Key << "motion" << YAML::Value << YAML::BeginMap;
+            out << YAML::Key << "type" << YAML::Value << s.motion.type.toStdString();
+            out << YAML::Key << "axis" << YAML::Flow << YAML::BeginSeq << s.motion.axis.x() << s.motion.axis.y() << s.motion.axis.z() << YAML::EndSeq;
+            out << YAML::Key << "property" << YAML::Value << s.motion.propertyLink.toStdString();
+            emitMapping(out, s.motion.mapping);
+            out << YAML::EndMap;
+        }
+        out << YAML::EndMap;
+    }
+    out << YAML::EndSeq;
+}
+
+static bool writeYaml(const QString& path, const YAML::Emitter& out, QString& errorMessage)
+{
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text) || file.write(out.c_str()) < 0 || !file.commit()) {
+        errorMessage = file.errorString();
+        return false;
+    }
+    return true;
+}
+
+QVariantMap LayoutConfig::saveScene(const QString& dir, const QString& sceneName, const QString& description, bool replace) const
+{
+    const QString name = sceneName.trimmed();
+    if (name.isEmpty()) return {{"error", tr("It needs a name.")}};
+    if (m_sceneNodes.isEmpty()) return {{"error", tr("The scene has no parts.")}};
+    const QDir folder(dir);
+    if (!folder.mkpath(".")) return {{"error", tr("Can't create the folder %1").arg(dir)}};
+
+    // The file that has this name already, whatever the file itself is called
+    QString path;
+    for (const QVariant& entry : scenesIn(dir)) {
+        const QVariantMap scene = entry.toMap();
+        if (!scene.contains("error") && scene["name"].toString().compare(name, Qt::CaseInsensitive) == 0) {
+            path = scene["file"].toString();
+            break;
+        }
+    }
+    if (!path.isEmpty() && !replace) return {{"error", tr("There is already one called %1.").arg(name)}};
+    if (path.isEmpty()) {
+        static const QRegularExpression unsafe("[/\\\\:*?\"<>|\\x00-\\x1f]|^\\.+");
+        const QString base = QString(name).replace(unsafe, "-").left(60).trimmed();
+        // never over another file, such as one that couldn't be read
+        QString file = base + ".yaml";
+        for (int n = 2; folder.exists(file); ++n) file = QString("%1 %2.yaml").arg(base).arg(n);
+        path = folder.filePath(file);
+    }
+
+    QString error;
+    try {
+        YAML::Emitter out;
+        out.SetFloatPrecision(6);
+        out << YAML::BeginMap;
+        out << YAML::Key << "name" << YAML::Value << YAML::DoubleQuoted << name.toStdString();
+        out << YAML::Key << "description" << YAML::Value << YAML::DoubleQuoted << description.trimmed().toStdString();
+        emitScene(out, m_sceneNodes);
+        out << YAML::EndMap;
+        if (!writeYaml(path, out, error)) return {{"error", error}};
+    } catch (const std::exception& e) {
+        return {{"error", QString::fromStdString(e.what())}};
+    }
+
+    // An imported model is a folder of its own, "models/<name>/"
+    QStringList needs;
+    for (const SceneNodeConfig& s : m_sceneNodes) {
+        QString need;
+        if (s.model.startsWith("models/")) need = s.model.section('/', 0, 1, QString::SectionIncludeTrailingSep);
+        else if (s.model.startsWith(kPartsFolder + "/")) need = s.model;
+        if (!need.isEmpty() && !needs.contains(need)) needs << need;
+    }
+    return {{"file", path}, {"needs", needs}};
+}
+
 bool LayoutConfig::saveToFile(const QString& filePath, QString& errorMessage)
 {
     try {
@@ -811,45 +908,10 @@ bool LayoutConfig::saveToFile(const QString& filePath, QString& errorMessage)
         emitWidgets(out, "widgets", m_widgets);
         emitWidgets(out, "sidebar", m_sidebar);
         
-        out << YAML::Key << "scene" << YAML::Value << YAML::BeginSeq;
-        for (const auto& s : m_sceneNodes) {
-            out << YAML::BeginMap;
-            out << YAML::Key << "model" << YAML::Value << s.model.toStdString();
-            out << YAML::Key << "id" << YAML::Value << s.id.toStdString();
-            out << YAML::Key << "parent" << YAML::Value << s.parentId.toStdString();
-            out << YAML::Key << "offset" << YAML::Flow << YAML::BeginSeq << s.offset.x() << s.offset.y() << s.offset.z() << YAML::EndSeq;
-            
-            // only what differs from a plain part, to keep the file readable
-            auto emitVector = [&out](const char* key, const QVector3D& v) {
-                out << YAML::Key << key << YAML::Flow << YAML::BeginSeq << v.x() << v.y() << v.z() << YAML::EndSeq;
-            };
-            if (!s.rotation.isNull()) emitVector("rotation", s.rotation);
-            if (s.size != QVector3D(1, 1, 1)) emitVector("size", s.size);
-            if (!s.pivot.isNull()) emitVector("pivot", s.pivot);
-            if (!s.modelRotation.isNull()) emitVector("modelRotation", s.modelRotation);
-            if (!s.color.isEmpty()) out << YAML::Key << "color" << YAML::Value << YAML::DoubleQuoted << s.color.toStdString();
-            if (s.encloses) out << YAML::Key << "encloses" << YAML::Value << true;
-            if (!s.controller.isEmpty()) out << YAML::Key << "controller" << YAML::Value << s.controller.toStdString();
-            
-            if (s.motion.type != "none" && !s.motion.type.isEmpty()) {
-                out << YAML::Key << "motion" << YAML::Value << YAML::BeginMap;
-                out << YAML::Key << "type" << YAML::Value << s.motion.type.toStdString();
-                out << YAML::Key << "axis" << YAML::Flow << YAML::BeginSeq << s.motion.axis.x() << s.motion.axis.y() << s.motion.axis.z() << YAML::EndSeq;
-                out << YAML::Key << "property" << YAML::Value << s.motion.propertyLink.toStdString();
-                emitMapping(out, s.motion.mapping);
-                out << YAML::EndMap;
-            }
-            out << YAML::EndMap;
-        }
-        out << YAML::EndSeq;
+        emitScene(out, m_sceneNodes);
         out << YAML::EndMap;
 
-        QSaveFile file(filePath);
-        if (!file.open(QIODevice::WriteOnly | QIODevice::Text) || file.write(out.c_str()) < 0 || !file.commit()) {
-            errorMessage = file.errorString();
-            return false;
-        }
-        return true;
+        return writeYaml(filePath, out, errorMessage);
     } catch (const std::exception& e) {
         errorMessage = QString::fromStdString(e.what());
         return false;

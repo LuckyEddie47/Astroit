@@ -225,7 +225,7 @@ ApplicationWindow {
         onAccepted: {
             let result = app.importModel(selectedFile)
             if (result.error) {
-                importErrorDialog.show(qsTr("The model can't be imported"), result.error)
+                messageDialog.show(qsTr("The model can't be imported"), result.error)
             } else {
                 addPart(result.name, result.model, Qt.vector3d(0.5, 0.5, 0.5))
             }
@@ -272,7 +272,7 @@ ApplicationWindow {
     }
 
     Dialog {
-        id: importErrorDialog
+        id: messageDialog
         property string message: ""
         function show(heading, reason) {
             title = heading
@@ -286,7 +286,72 @@ ApplicationWindow {
         Label {
             width: parent.width
             wrapMode: Text.WordWrap
-            text: importErrorDialog.message
+            text: messageDialog.message
+        }
+    }
+
+    Dialog {
+        id: saveSceneDialog
+        property var taken: [] // names of the user's own that can be replaced
+        readonly property string name: saveSceneName.text.trim()
+        readonly property bool replaces: taken.indexOf(name.toLowerCase()) >= 0
+        title: qsTr("Save as a ready-made observatory")
+        anchors.centerIn: parent
+        width: 380
+        modal: true
+        standardButtons: Dialog.Save | Dialog.Cancel
+        onAboutToShow: {
+            taken = layout.scenesIn(app.scenesDir).filter(scene => !scene.error).map(scene => scene.name.toLowerCase())
+            saveSceneName.forceActiveFocus()
+            saveSceneName.selectAll()
+        }
+        onNameChanged: updateButton()
+        onReplacesChanged: updateButton()
+        onOpened: updateButton()
+        function updateButton() {
+            let button = standardButton(Dialog.Save)
+            if (!button) return
+            button.enabled = name !== ""
+            button.text = replaces ? qsTr("Replace") : qsTr("Save")
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            Label { text: qsTr("Name:") }
+            TextField {
+                id: saveSceneName
+                Layout.fillWidth: true
+                selectByMouse: true
+                maximumLength: 60
+                onAccepted: if (saveSceneDialog.name !== "") saveSceneDialog.accept()
+            }
+            Label { text: qsTr("Description (optional):") }
+            TextField {
+                id: saveSceneDescription
+                Layout.fillWidth: true
+                selectByMouse: true
+            }
+            Label {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                wrapMode: Text.Wrap
+                visible: saveSceneDialog.replaces
+                color: "#F44336"
+                text: qsTr("You already have one with this name. It will be replaced, and that can't be undone.")
+            }
+        }
+
+        onAccepted: {
+            let result = layout.saveScene(app.scenesDir, name, saveSceneDescription.text, replaces)
+            if (result.error) {
+                messageDialog.show(qsTr("The observatory can't be saved"), result.error)
+                return
+            }
+            readyMadeMenu.revision++
+            let text = qsTr("It's now in the Ready-made observatories list. To share it, send this file:") + "\n\n" + result.file
+            if (result.needs.length > 0)
+                text += "\n\n" + qsTr("It also needs these from %1:").arg(app.scenesDir.replace(/scenes$/, "")) + "\n" + result.needs.join("\n")
+            messageDialog.show(qsTr("Observatory saved"), text)
         }
     }
 
@@ -306,7 +371,7 @@ ApplicationWindow {
         onAccepted: {
             selectedSceneNode = null
             if (!layout.loadScene(scene.file))
-                importErrorDialog.show(qsTr("The observatory can't be loaded"), scene.file)
+                messageDialog.show(qsTr("The observatory can't be loaded"), scene.file)
         }
     }
 
@@ -894,11 +959,12 @@ ApplicationWindow {
 
                     Menu {
                         id: readyMadeMenu
+                        property int revision: 0 // goes up when one is saved, to list it
                         y: parent.height
                         width: parent.width
                         Repeater {
                             // looked up again each time the editor opens, for the user's own
-                            model: app.editorMode ? layout.readyMadeScenes().concat(layout.scenesIn(app.scenesDir)) : []
+                            model: app.editorMode && readyMadeMenu.revision >= 0 ? layout.readyMadeScenes().concat(layout.scenesIn(app.scenesDir)) : []
                             MenuItem {
                                 required property var modelData
                                 text: modelData.name
@@ -907,7 +973,7 @@ ApplicationWindow {
                                 ToolTip.delay: 500
                                 onTriggered: {
                                     if (modelData.error) {
-                                        importErrorDialog.show(qsTr("The observatory can't be loaded"),
+                                        messageDialog.show(qsTr("The observatory can't be loaded"),
                                                                modelData.file + "\n\n" + modelData.error)
                                         return
                                     }
@@ -929,6 +995,16 @@ ApplicationWindow {
                         layout.undoLoadScene()
                     }
                 }
+            }
+
+            Button {
+                text: qsTr("Save as ready-made...")
+                Layout.fillWidth: true
+                enabled: layout.sceneNodes.length > 0
+                ToolTip.text: qsTr("Keep a copy of this scene in the list above, to go back to or to share")
+                ToolTip.visible: hovered
+                ToolTip.delay: 500
+                onClicked: saveSceneDialog.open()
             }
 
             Label { text: qsTr("Scene Nodes") }

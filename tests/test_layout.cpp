@@ -31,6 +31,7 @@ private slots:
     void testReadyMadeScenes();
     void testUserParts();
     void testUserScenes();
+    void testSaveScene();
     void testLoadSceneKeepsWidgetsAndUndoes();
     void testPartAppearanceSaveAndLoad();
     void testUnusablePartValues();
@@ -268,6 +269,54 @@ void TestLayout::testReadyMadeScenes()
     }
 }
 
+static void writeFile(const QString& path, const QByteArray& content)
+{
+    QVERIFY(QDir().mkpath(QFileInfo(path).path()));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write(content);
+}
+
+void TestLayout::testSaveScene()
+{
+    QTemporaryDir config;
+    const QString dir = config.filePath("scenes");
+    LayoutConfig layout;
+    layout.clear();
+    QVERIFY(layout.saveScene(dir, "Empty", "").contains("error"));
+    layout.addSceneNode({{"id", "roof"}, {"model", "parts/Roof.qml"}, {"modelRotation", QVector3D(0, 0, 90)}});
+    layout.addSceneNode({{"id", "a"}, {"model", "models/cam/cam.gltf"}, {"parent", "roof"}});
+    layout.addSceneNode({{"id", "b"}, {"model", "models/cam/cam.gltf"}});
+    layout.addSceneNode({{"id", "c"}, {"model", "Box.qml"}});
+    QVERIFY(layout.saveScene(dir, "  ", "").contains("error"));
+
+    const QString name = QString::fromUtf8("../Ed's \"hütte\": 1/2");
+    const QVariantMap saved = layout.saveScene(dir, name, "first");
+    QVERIFY2(!saved.contains("error"), qPrintable(saved["error"].toString()));
+    QCOMPARE(QFileInfo(saved["file"].toString()).absolutePath(), QFileInfo(dir).absoluteFilePath());
+    QCOMPARE(saved["needs"].toStringList(), QStringList({"parts/Roof.qml", "models/cam/"}));
+    QCOMPARE(layout.scenesIn(dir).size(), 1);
+    QCOMPARE(layout.scenesIn(dir).at(0).toMap()["name"].toString(), name);
+
+    LayoutConfig loaded;
+    QVERIFY(loaded.loadScene(saved["file"].toString()));
+    QCOMPARE(loaded.sceneNodesVariant(), layout.sceneNodesVariant());
+
+    // the same name: only when told to, and then in the same file
+    QVERIFY(layout.saveScene(dir, name.toUpper(), "second").contains("error"));
+    QCOMPARE(layout.scenesIn(dir).at(0).toMap()["description"].toString(), QString("first"));
+    QCOMPARE(layout.saveScene(dir, name, "second", true)["file"], saved["file"]);
+    QCOMPARE(layout.scenesIn(dir).size(), 1);
+    QCOMPARE(layout.scenesIn(dir).at(0).toMap()["description"].toString(), QString("second"));
+
+    // a file that can't be read is left alone
+    writeFile(dir + "/Shed.yaml", "name: [broken");
+    QCOMPARE(QFileInfo(layout.saveScene(dir, "Shed", "", true)["file"].toString()).fileName(), QString("Shed 2.yaml"));
+    QFile broken(dir + "/Shed.yaml");
+    QVERIFY(broken.open(QIODevice::ReadOnly));
+    QCOMPARE(broken.readAll(), QByteArray("name: [broken"));
+}
+
 void TestLayout::testLoadSceneKeepsWidgetsAndUndoes()
 {
     LayoutConfig layout;
@@ -290,14 +339,6 @@ void TestLayout::testLoadSceneKeepsWidgetsAndUndoes()
     QVERIFY(!layout.canUndoScene());
     QCOMPARE(layout.sceneNodes().size(), 1);
     QCOMPARE(layout.sceneNodes().at(0).id, QString("my part"));
-}
-
-static void writeFile(const QString& path, const QByteArray& content)
-{
-    QVERIFY(QDir().mkpath(QFileInfo(path).path()));
-    QFile file(path);
-    QVERIFY(file.open(QIODevice::WriteOnly));
-    file.write(content);
 }
 
 void TestLayout::testUserParts()
