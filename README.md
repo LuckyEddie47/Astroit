@@ -1,5 +1,9 @@
 # Astroit
 
+> **Retired, December 2026.** Astroit is no longer developed. Its monitoring, control and
+> customisable 3D scene have been replaced by Home Assistant, with a custom integration for
+> OCS and OnStepX controllers and a custom 3D dashboard card. The code is kept here for reference.
+
 Cross-platform Qt6/C++ application for monitoring astronomical observatory equipment via MQTT.
 
 ## Requirements
